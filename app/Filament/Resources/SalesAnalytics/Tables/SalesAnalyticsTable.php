@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\SalesAnalytics\Tables;
 
+use App\Filament\Resources\SalesAnalytics\SalesAnalyticsResource;
 use App\Models\Event;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -16,10 +18,12 @@ class SalesAnalyticsTable
     {
         return $table
             ->defaultSort('revenue_total', 'desc')
+            ->recordUrl(fn ($record): string => SalesAnalyticsResource::getUrl('view', ['record' => $record->getAttribute('id')]))
             ->columns([
                 TextColumn::make('event.title')
                     ->label('Evento')
-                    ->formatStateUsing(fn ($state) => $state ?? 'Evento eliminado'),
+                    ->formatStateUsing(fn ($state) => $state ?? 'Evento eliminado')
+                    ->description('Abrir detalle de ventas'),
                 TextColumn::make('orders_count')
                     ->label('Órdenes')
                     ->sortable(),
@@ -95,6 +99,11 @@ class SalesAnalyticsTable
                                 fn (Builder $query, $date): Builder => $query->whereDate('ticket_orders.paid_at', '<=', $date)
                             );
                     }),
+            ])
+            ->actions([
+                ViewAction::make()
+                    ->label('Ver detalle')
+                    ->url(fn ($record): string => SalesAnalyticsResource::getUrl('view', ['record' => $record->getAttribute('id')])),
             ]);
     }
 }

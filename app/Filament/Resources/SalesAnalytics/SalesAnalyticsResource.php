@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SalesAnalytics;
 
 use App\Filament\Resources\SalesAnalytics\Pages\ListSalesAnalytics;
+use App\Filament\Resources\SalesAnalytics\Pages\ViewSalesAnalytics;
 use App\Filament\Resources\SalesAnalytics\Tables\SalesAnalyticsTable;
 use App\Models\TicketOrder;
 use BackedEnum;
@@ -18,6 +19,8 @@ use UnitEnum;
 class SalesAnalyticsResource extends Resource
 {
     protected static ?string $model = TicketOrder::class;
+
+    protected static ?string $recordRouteKeyName = 'id';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
@@ -43,6 +46,7 @@ class SalesAnalyticsResource extends Resource
     {
         return [
             'index' => ListSalesAnalytics::route('/'),
+            'view' => ViewSalesAnalytics::route('/{record}'),
         ];
     }
 
@@ -61,8 +65,10 @@ class SalesAnalyticsResource extends Resource
         $aggregateQuery = TicketOrder::query()
             ->select([
                 DB::raw('MIN(ticket_orders.id) as id'),
+                DB::raw('MIN(ticket_orders.id) as public_id'),
                 'ticket_orders.event_id',
                 DB::raw('MIN(ticket_orders.currency) as currency'),
+                DB::raw('MIN(ticket_orders.payment_provider) as payment_provider'),
                 DB::raw('COUNT(*) as orders_count'),
                 DB::raw('SUM(ticket_orders.attendees_expected) as tickets_sold'),
                 DB::raw('SUM(ticket_orders.attendees_registered) as tickets_registered'),

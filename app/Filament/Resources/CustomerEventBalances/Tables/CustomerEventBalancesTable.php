@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CustomerEventBalances\Tables;
 
+use App\Filament\Support\CustomerEventBalanceCancelSaleAction;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Models\Event;
 use Filament\Actions\ViewAction;
@@ -111,6 +112,7 @@ class CustomerEventBalancesTable
             ])
             ->actions([
                 ViewAction::make(),
+                CustomerEventBalanceCancelSaleAction::make(),
             ]);
     }
 }
