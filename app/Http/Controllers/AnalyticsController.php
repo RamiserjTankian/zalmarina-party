@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\AnalyticsEvent;
 use App\Models\AnalyticsPageview;
 use App\Models\AnalyticsSession;
+use App\Services\AnalyticsSessionEnrichmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 class AnalyticsController extends Controller
 {
-    public function collect(Request $request)
+    public function collect(Request $request, AnalyticsSessionEnrichmentService $enrichmentService)
     {
         if (!config('analytics.enabled', true)) {
             return response()->noContent();
@@ -29,7 +30,7 @@ class AnalyticsController extends Controller
 
         $type = $payload['type'] ?? null;
 
-        if (!in_array($type, ['pageview', 'event'], true)) {
+        if (!in_array($type, ['pageview', 'event', 'heartbeat'], true)) {
             return response()->noContent();
         }
 
@@ -51,8 +52,9 @@ class AnalyticsController extends Controller
         $deviceType = $this->detectDeviceType($userAgent);
         $browser = $this->detectBrowser($userAgent);
         $os = $this->detectOs($userAgent);
-        $ipAddress = $this->resolveIp($request->ip());
-        $ipHash = $this->hashIp($request->ip());
+        $rawIp = $request->ip();
+        $ipAddress = $this->resolveIp($rawIp);
+        $ipHash = $this->hashIp($rawIp);
         $country = $this->sanitizeString($request->header('CF-IPCountry') ?: $payload['country'] ?? null, 2);
 
         $session = AnalyticsSession::query()->firstOrCreate(
@@ -94,6 +96,18 @@ class AnalyticsController extends Controller
             'referrer' => $session->referrer ?? $referrer,
             'referrer_domain' => $session->referrer_domain ?? $referrerDomain,
         ])->save();
+
+        $session = $enrichmentService->enrich($session, $rawIp, [
+            'country' => $country,
+            'country_name' => $payload['country_name'] ?? $request->header('CF-IPCountry-Name'),
+            'region' => $payload['region'] ?? $request->header('CF-Region'),
+            'region_code' => $payload['region_code'] ?? $request->header('CF-Region-Code'),
+            'city' => $payload['city'] ?? $request->header('CF-IPCity'),
+        ]);
+
+        if ($type === 'heartbeat') {
+            return response()->noContent();
+        }
 
         if ($type === 'pageview') {
             AnalyticsPageview::query()->create([

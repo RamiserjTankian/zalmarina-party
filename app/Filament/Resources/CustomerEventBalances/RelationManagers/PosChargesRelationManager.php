@@ -2,6 +2,11 @@
 
 namespace App\Filament\Resources\CustomerEventBalances\RelationManagers;
 
+use App\Models\PosCharge;
+use App\Services\EventPosService;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -47,6 +52,44 @@ class PosChargesRelationManager extends RelationManager
                     ->label('Cajero')
                     ->default('Sistema')
                     ->toggleable(),
+            ])
+            ->actions([
+                Action::make('cancel_charge')
+                    ->label('Cancelar consumo')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->requiresConfirmation()
+                    ->modalHeading('Cancelar consumo')
+                    ->modalDescription('Este consumo se removera del historial activo y el saldo se recalculara para devolver el monto gastado.')
+                    ->modalSubmitActionLabel('Cancelar consumo')
+                    ->form([
+                        Textarea::make('reason')
+                            ->label('Motivo')
+                            ->rows(3)
+                            ->maxLength(500)
+                            ->placeholder('Ejemplo: cargo incorrecto o consumo de prueba'),
+                    ])
+                    ->action(function (PosCharge $record, array $data): void {
+                        try {
+                            app(EventPosService::class)->cancelCharge(
+                                $record,
+                                $data['reason'] ?? null,
+                                auth()->id()
+                            );
+
+                            Notification::make()
+                                ->title('Consumo cancelado')
+                                ->body('Se devolvio el saldo gastado y se recalculo el balance del cliente.')
+                                ->success()
+                                ->send();
+                        } catch (\Throwable $exception) {
+                            Notification::make()
+                                ->title('No se pudo cancelar el consumo')
+                                ->body($exception->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
             ]);
     }
 }

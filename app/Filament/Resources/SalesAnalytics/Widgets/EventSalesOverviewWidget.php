@@ -28,22 +28,30 @@ class EventSalesOverviewWidget extends BaseWidget
                 ->description(number_format($summary['entry_pageviews']) . ' visitas en ' . number_format($summary['entry_sessions']) . ' sesiones')
                 ->descriptionIcon('heroicon-m-user-group')
                 ->color('primary'),
-            Stat::make('Llegan a tickets', number_format($summary['ticket_visitors']))
-                ->description(number_format($summary['ticket_section_rate'], 1) . '% de los que entran')
-                ->descriptionIcon('heroicon-m-ticket')
+            Stat::make('Abren modal', number_format($summary['modal_session_visitors']))
+                ->description(number_format($summary['modal_session_rate'], 1) . '% de los que entran')
+                ->descriptionIcon('heroicon-m-window')
                 ->color('info'),
-            Stat::make('Llegan al carrito', number_format($summary['cart_visitors']))
-                ->description(number_format($summary['cart_rate'], 1) . '% de los que entran')
-                ->descriptionIcon('heroicon-m-shopping-cart')
+            Stat::make('Llegan a compra', number_format($summary['modal_paid_step_visitors']))
+                ->description(number_format($summary['modal_paid_step_rate'], 1) . '% de quienes abren modal')
+                ->descriptionIcon('heroicon-m-ticket')
                 ->color('warning'),
-            Stat::make('Inician checkout', number_format($summary['checkout_started_visitors']))
-                ->description(number_format($summary['checkout_started_rate'], 1) . '% de los que entran')
+            Stat::make('Empiezan formulario', number_format($summary['modal_form_started_visitors']))
+                ->description(number_format($summary['modal_form_started_rate'], 1) . '% del paso de compra')
+                ->descriptionIcon('heroicon-m-pencil-square')
+                ->color('gray'),
+            Stat::make('Envían checkout', number_format($summary['checkout_submitted_visitors']))
+                ->description(number_format($summary['checkout_submit_from_modal_rate'], 1) . '% del paso de compra')
                 ->descriptionIcon('heroicon-m-credit-card')
                 ->color('gray'),
             Stat::make('Clientes que pagan', number_format($summary['paid_customers']))
-                ->description(number_format($summary['paid_orders']) . ' órdenes | ' . number_format($summary['visitor_to_paid_rate'], 1) . '% conversión')
+                ->description(number_format($summary['paid_orders']) . ' órdenes | ' . number_format($summary['modal_to_paid_rate'], 1) . '% del modal')
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color('success'),
+            Stat::make('Abandonan modal', number_format($summary['modal_abandoned_visitors']))
+                ->description(number_format($summary['modal_abandon_rate'], 1) . '% de quienes abren modal')
+                ->descriptionIcon('heroicon-m-x-circle')
+                ->color('danger'),
             Stat::make('Ingresos', number_format($summary['revenue_total'], 2) . ' ' . $currency)
                 ->description(number_format($summary['tickets_sold']) . ' tickets vendidos')
                 ->descriptionIcon('heroicon-m-chart-bar')

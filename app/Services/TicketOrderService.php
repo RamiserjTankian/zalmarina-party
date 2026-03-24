@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Jobs\SendCustomerPortalAccessEmailJob;
-use App\Jobs\SendTicketAccessEmailJob;
 use App\Jobs\SendTicketOrderConfirmationJob;
 use App\Jobs\SendTicketProspectEmailJob;
 use App\Models\Customer;
@@ -304,6 +303,47 @@ class TicketOrderService
         });
     }
 
+    public function cancelOrderFromAdmin(TicketOrder $order, ?string $reason = null, ?int $adminUserId = null): TicketOrder
+    {
+        $cancelReason = trim((string) $reason);
+
+        return DB::transaction(function () use ($order, $cancelReason, $adminUserId) {
+            $order->refresh();
+
+            if (in_array($order->status, ['cancelled', 'refunded', 'failed'], true)) {
+                return $order->fresh();
+            }
+
+            if ($order->attendees()->where('status', 'checked_in')->exists()) {
+                throw new RuntimeException('No se puede cancelar una venta con asistentes ya ingresados.');
+            }
+
+            if ($order->status === 'paid') {
+                $this->rollbackCommittedOrder($order);
+                $this->revertCustomerBalance($order);
+            } elseif ($order->status === 'pending') {
+                $this->releaseReservation($order);
+            }
+
+            $this->cancelAttendees($order);
+
+            $metadata = $order->metadata ?? [];
+            $metadata['admin_cancelled_at'] = now()->toIso8601String();
+            $metadata['admin_cancelled_by'] = $adminUserId;
+            $metadata['admin_cancelled_reason'] = $cancelReason !== '' ? $cancelReason : 'cancelled_from_panel';
+
+            $order->markAsCancelled([
+                'attendees_registered' => 0,
+                'metadata' => $metadata,
+            ]);
+
+            $this->syncCustomerBalanceLastOrder($order);
+            app(AnalyticsInsightsService::class)->clearCachedSnapshots();
+
+            return $order->fresh(['items', 'attendees']);
+        });
+    }
+
     public function ensureAttendees(TicketOrder $order): void
     {
         if ($order->attendees()->exists()) {
@@ -440,9 +480,6 @@ class TicketOrderService
             'registered_at' => $attendee->registered_at ?? now(),
         ]);
 
-        if (! $wasRegistered) {
-            SendTicketAccessEmailJob::dispatchAfterResponse($attendee);
-        }
     }
 
     protected function commitReservation(TicketOrder $order): void
@@ -466,6 +503,39 @@ class TicketOrderService
         }
 
         $metadata['reservation_status'] = 'committed';
+        $order->update(['metadata' => $metadata]);
+    }
+
+    protected function rollbackCommittedOrder(TicketOrder $order): void
+    {
+        $metadata = $order->metadata ?? [];
+        $reservationStatus = $metadata['reservation_status'] ?? null;
+
+        if (! in_array($reservationStatus, ['committed', 'reserved'], true)) {
+            return;
+        }
+
+        $order->loadMissing('items.product');
+
+        foreach ($order->items as $item) {
+            $product = $item->product;
+
+            if (! $product || $product->stock === null) {
+                continue;
+            }
+
+            $quantity = (int) $item->quantity;
+
+            if ($reservationStatus === 'committed') {
+                $product->decrement('sold_count', min($quantity, (int) $product->sold_count));
+
+                continue;
+            }
+
+            $product->decrement('reserved_count', min($quantity, (int) $product->reserved_count));
+        }
+
+        $metadata['reservation_status'] = 'cancelled_by_admin';
         $order->update(['metadata' => $metadata]);
     }
 
@@ -676,6 +746,42 @@ class TicketOrderService
 
         unset($metadata['customer_balance_applied_at'], $metadata['customer_balance_amount']);
         $order->update(['metadata' => $metadata]);
+    }
+
+    protected function cancelAttendees(TicketOrder $order): void
+    {
+        $order->attendees()
+            ->whereIn('status', ['pending', 'registered'])
+            ->update([
+                'status' => 'cancelled',
+            ]);
+    }
+
+    protected function syncCustomerBalanceLastOrder(TicketOrder $order): void
+    {
+        if (! $order->customer_id) {
+            return;
+        }
+
+        $balance = CustomerEventBalance::query()
+            ->where('customer_id', $order->customer_id)
+            ->where('event_id', $order->event_id)
+            ->first();
+
+        if (! $balance) {
+            return;
+        }
+
+        $lastPaidOrderId = TicketOrder::query()
+            ->where('customer_id', $order->customer_id)
+            ->where('event_id', $order->event_id)
+            ->where('status', 'paid')
+            ->latest('paid_at')
+            ->value('id');
+
+        $balance->update([
+            'last_ticket_order_id' => $lastPaidOrderId,
+        ]);
     }
 
     protected function sendCustomerPortalAccess(TicketOrder $order): void

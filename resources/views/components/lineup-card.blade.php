@@ -48,7 +48,7 @@
                     @endphp
                     <div class="relative h-full w-full overflow-hidden">
                         @if ($profile)
-                            <img src="{{ $profile }}" alt="{{ $dj->name }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
+                            <img src="{{ $profile }}" alt="{{ $dj->name }}" class="h-full w-full object-cover object-top scale-[0.9] transition duration-300 group-hover:scale-[0.94]">
                         @else
                             <div class="flex h-full items-center justify-center bg-gradient-to-br from-zinc-900 to-black px-4 text-center text-sm font-semibold tracking-[0.2em] text-white/70">
                                 {{ $dj->name }}
@@ -58,11 +58,6 @@
                 @endforeach
             </div>
             <div class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/20"></div>
-            <div class="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center">
-                <span class="rounded-full border border-white/30 bg-black/75 px-3 py-1 text-[10px] font-black tracking-[0.3em] text-white shadow-lg backdrop-blur-sm">
-                    B2B
-                </span>
-            </div>
         @elseif ($primaryDj)
             @php
                 $profile = $primaryDj->getFirstMediaUrl('profile', 'card') ?: $primaryDj->getFirstMediaUrl('profile', 'thumb') ?: $primaryDj->getFirstMediaUrl('profile');

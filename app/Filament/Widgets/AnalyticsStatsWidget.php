@@ -2,9 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\AnalyticsEvent;
-use App\Models\AnalyticsPageview;
-use App\Models\AnalyticsSession;
+use App\Services\AnalyticsInsightsService;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -12,44 +10,47 @@ class AnalyticsStatsWidget extends BaseWidget
 {
     protected static ?int $sort = 1;
 
-    protected int | string | array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'full';
 
     protected function getStats(): array
     {
         $days = (int) config('analytics.dashboard_days', 30);
-        $since = now()->subDays($days);
-
-        $sessions = AnalyticsSession::query()
-            ->where('created_at', '>=', $since);
-        $pageviews = AnalyticsPageview::query()
-            ->where('created_at', '>=', $since);
-        $events = AnalyticsEvent::query()
-            ->where('created_at', '>=', $since);
-
-        $sessionsCount = (clone $sessions)->count();
-        $uniqueVisitors = (clone $sessions)->distinct('visitor_id')->count('visitor_id');
-        $pageviewsCount = (clone $pageviews)->count();
-        $clicksCount = (clone $events)->where('name', 'click')->count();
-
-        $pagesPerSession = $sessionsCount > 0 ? round($pageviewsCount / $sessionsCount, 2) : 0;
+        $snapshot = app(AnalyticsInsightsService::class)->dashboard($days);
+        $stats = $snapshot['stats'];
 
         return [
-            Stat::make('Sesiones', number_format($sessionsCount))
+            Stat::make('Sesiones', number_format((int) $stats['sessions']))
                 ->description("Ultimos {$days} dias")
                 ->descriptionIcon('heroicon-m-sparkles')
                 ->color('primary'),
-            Stat::make('Visitantes unicos', number_format($uniqueVisitors))
-                ->description('Basado en visitor_id')
-                ->descriptionIcon('heroicon-m-user-group')
-                ->color('info'),
-            Stat::make('Pageviews', number_format($pageviewsCount))
-                ->description("Promedio {$pagesPerSession} por sesion")
+            Stat::make('Visitas totales', number_format((int) $stats['pageviews']))
+                ->description("{$stats['pages_per_session']} por sesion")
                 ->descriptionIcon('heroicon-m-document-text')
                 ->color('success'),
-            Stat::make('Clicks', number_format($clicksCount))
-                ->description('Eventos de click')
-                ->descriptionIcon('heroicon-m-cursor-arrow-rays')
+            Stat::make('Visitantes unicos', number_format((int) $stats['unique_visitors']))
+                ->description(number_format((int) $stats['new_visitors']) . ' nuevos')
+                ->descriptionIcon('heroicon-m-user-group')
+                ->color('info'),
+            Stat::make('Visitantes recurrentes', number_format((int) $stats['repeat_visitors']))
+                ->description(number_format((int) $stats['repeat_pageviews']) . ' visitas repetidas')
+                ->descriptionIcon('heroicon-m-arrow-path')
                 ->color('warning'),
+            Stat::make('Eventos activados', number_format((int) $stats['events']))
+                ->description("{$stats['events_per_session']} por sesion")
+                ->descriptionIcon('heroicon-m-bolt')
+                ->color('gray'),
+            Stat::make('Ordenes pagadas', number_format((int) $stats['paid_orders']))
+                ->description(number_format((float) $stats['sales_conversion_rate'], 2) . '% conversion')
+                ->descriptionIcon('heroicon-m-credit-card')
+                ->color('success'),
+            Stat::make('Ingresos', number_format((float) $stats['revenue'], 2) . ' MXN')
+                ->description(number_format((int) $stats['paid_orders_attributed']) . ' ventas atribuidas')
+                ->descriptionIcon('heroicon-m-banknotes')
+                ->color('primary'),
+            Stat::make('Guest list', number_format((int) $stats['guestlist_registrations']))
+                ->description('Registros en el periodo')
+                ->descriptionIcon('heroicon-m-cursor-arrow-rays')
+                ->color('info'),
         ];
     }
 }

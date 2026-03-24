@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SalesAnalytics\Concerns;
 
+use App\Filament\Resources\SalesAnalytics\SalesAnalyticsResource;
 use App\Models\TicketOrder;
 use App\Support\EventSalesInsights;
 
@@ -14,7 +15,7 @@ trait InteractsWithSalesAnalyticsRecord
     protected function getSalesAnalyticsRecord(): ?TicketOrder
     {
         if (($this->record ?? null) instanceof TicketOrder) {
-            return $this->record;
+            return $this->resolveAggregateRecord($this->record);
         }
 
         try {
@@ -24,12 +25,12 @@ trait InteractsWithSalesAnalyticsRecord
                 $record = $owner->getRecord();
 
                 if ($record instanceof TicketOrder) {
-                    return $record;
+                    return $this->resolveAggregateRecord($record);
                 }
             }
 
             if ($owner && ($owner->record ?? null) instanceof TicketOrder) {
-                return $owner->record;
+                return $this->resolveAggregateRecord($owner->record);
             }
         } catch (\Throwable) {
             return null;
@@ -51,5 +52,33 @@ trait InteractsWithSalesAnalyticsRecord
         }
 
         return $this->cachedSalesInsights = new EventSalesInsights($record);
+    }
+
+    protected function resolveAggregateRecord(TicketOrder $record): TicketOrder
+    {
+        if ($this->isAggregateRecord($record)) {
+            return $record;
+        }
+
+        $eventId = $record->event_id;
+
+        if (! $eventId) {
+            return $record;
+        }
+
+        $aggregateRecord = SalesAnalyticsResource::getEloquentQuery()
+            ->where('event_id', $eventId)
+            ->first();
+
+        return $aggregateRecord instanceof TicketOrder ? $aggregateRecord : $record;
+    }
+
+    protected function isAggregateRecord(TicketOrder $record): bool
+    {
+        $attributes = $record->getAttributes();
+
+        return array_key_exists('orders_count', $attributes)
+            && array_key_exists('tickets_sold', $attributes)
+            && array_key_exists('revenue_total', $attributes);
     }
 }

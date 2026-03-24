@@ -5,10 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PosCharge extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     protected $fillable = [
         'customer_event_balance_id',
@@ -36,6 +38,7 @@ class PosCharge extends Model
         'balance_before' => 'decimal:2',
         'balance_after' => 'decimal:2',
         'metadata' => 'array',
+        'deleted_at' => 'datetime',
     ];
 
     public function balance(): BelongsTo

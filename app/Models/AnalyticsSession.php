@@ -30,8 +30,12 @@ class AnalyticsSession extends Model
         'utm_campaign',
         'utm_term',
         'utm_content',
+        'source_type',
+        'source_label',
         'country',
+        'country_name',
         'region',
+        'region_code',
         'city',
         'last_seen_at',
     ];

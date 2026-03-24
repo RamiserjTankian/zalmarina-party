@@ -36,6 +36,13 @@ class EventSalesTimelineChartWidget extends ChartWidget
                     'borderWidth' => 2,
                 ],
                 [
+                    'label' => 'Modal',
+                    'data' => $timeline['modal'],
+                    'borderColor' => 'rgb(14, 165, 233)',
+                    'backgroundColor' => 'rgba(14, 165, 233, 0.18)',
+                    'borderWidth' => 2,
+                ],
+                [
                     'label' => 'Carrito',
                     'data' => $timeline['cart'],
                     'borderColor' => 'rgb(249, 115, 22)',
@@ -47,6 +54,13 @@ class EventSalesTimelineChartWidget extends ChartWidget
                     'data' => $timeline['checkout'],
                     'borderColor' => 'rgb(168, 85, 247)',
                     'backgroundColor' => 'rgba(168, 85, 247, 0.18)',
+                    'borderWidth' => 2,
+                ],
+                [
+                    'label' => 'Envían',
+                    'data' => $timeline['submitted'],
+                    'borderColor' => 'rgb(236, 72, 153)',
+                    'backgroundColor' => 'rgba(236, 72, 153, 0.18)',
                     'borderWidth' => 2,
                 ],
                 [

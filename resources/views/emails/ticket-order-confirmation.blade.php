@@ -21,14 +21,12 @@
         A continuación te dejamos el resumen de tu compra.
     </p>
 
-    @if($containsTable)
-        <div style="background-color: #EEF7FB; border-left: 4px solid #1B82A4; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 24px 0;">
-            <p style="margin: 0; color: #1A2D3D; font-size: 14px;">
-                <strong style="color: #0B3749;">Tus accesos ya están listos:</strong>
-                Los accesos se encuentran dentro del PDF adjunto y cada uno incluye un QR individual.
-            </p>
-        </div>
-    @endif
+    <div style="background-color: #EEF7FB; border-left: 4px solid #1B82A4; padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 24px 0;">
+        <p style="margin: 0; color: #1A2D3D; font-size: 14px;">
+            <strong style="color: #0B3749;">Tus accesos ya están listos:</strong>
+            El PDF adjunto incluye el diseño final del pase y los QR individuales de esta compra.
+        </p>
+    </div>
 
     {{-- Resumen de compra --}}
     <div class="card" style="background-color: #EEF7FB; border: 1px solid #A3D4EA; border-radius: 12px; padding: 24px; margin: 24px 0;">
@@ -67,8 +65,8 @@
                 Registra a los asistentes
             </h3>
             <p style="margin: 0 0 18px; color: #6B7F8E; font-size: 14px;">
-                Para enviar los accesos con QR, registra a todos los asistentes. Si compraste una mesa
-                o multipase puedes hacerlo por partes.
+                Si necesitas actualizar nombres o completar el registro después, puedes hacerlo desde tu compra.
+                El PDF adjunto ya incluye los QR generados para este pedido.
             </p>
             <div style="text-align: center; margin-top: 18px;">
                 <a href="{{ $manageUrl }}" style="display: inline-block; padding: 13px 32px; background: #1B82A4; color: #ffffff; text-decoration: none; border-radius: 999px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.15em; font-size: 12px;">
@@ -89,7 +87,7 @@
             <strong style="color: #0B3749;">Recuerda:</strong>
             {{ $containsTable
                 ? 'Guarda el PDF adjunto: ahí encontrarás los QR individuales de la mesa y podrás compartirlos con tus invitados.'
-                : 'Cada asistente recibirá su QR personal en cuanto los registres. Guarda este email para referencias futuras.' }}
+                : 'Guarda el PDF adjunto: ahí viene tu QR de acceso listo para presentarlo en la entrada.' }}
         </p>
     </div>
 

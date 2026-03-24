@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\AybProduct;
 use App\Models\CustomerEventBalance;
 use App\Models\PosCharge;
+use App\Models\TicketOrder;
 use App\Models\TicketAttendee;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -28,7 +30,7 @@ class EventPosService
             ->find($productId);
 
         if (! $product) {
-            throw new RuntimeException('El producto AyB seleccionado no existe o está inactivo.');
+            throw new RuntimeException('El producto AyB seleccionado no existe o esta inactivo.');
         }
 
         return $product;
@@ -43,7 +45,7 @@ class EventPosService
         $attendee->loadMissing(['customer', 'event', 'product', 'order']);
 
         if (! $attendee->customer_id || ! $attendee->event_id) {
-            throw new RuntimeException('Este QR no está vinculado a un cliente con saldo.');
+            throw new RuntimeException('Este QR no esta vinculado a un cliente con saldo.');
         }
 
         $product = $this->getProduct($productId);
@@ -115,5 +117,130 @@ class EventPosService
             ->where('customer_id', $attendee->customer_id)
             ->where('event_id', $attendee->event_id)
             ->first();
+    }
+
+    public function cancelCharge(PosCharge $charge, ?string $reason = null, ?int $userId = null): PosCharge
+    {
+        $reason = trim((string) $reason);
+
+        return DB::transaction(function () use ($charge, $reason, $userId): PosCharge {
+            $charge->refresh();
+
+            if ($charge->trashed()) {
+                throw new RuntimeException('Este consumo ya fue cancelado.');
+            }
+
+            $balance = CustomerEventBalance::query()
+                ->whereKey($charge->customer_event_balance_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $balance) {
+                throw new RuntimeException('No encontramos el saldo asociado a este consumo.');
+            }
+
+            $metadata = $charge->metadata ?? [];
+            $metadata['cancelled_at'] = now()->toIso8601String();
+            $metadata['cancelled_by_user_id'] = $userId;
+            $metadata['cancel_reason'] = $reason !== '' ? $reason : 'cancelled_from_balance_history';
+
+            $charge->update(['metadata' => $metadata]);
+            $charge->delete();
+
+            $this->recalculateBalanceTimeline($balance);
+
+            return $charge;
+        });
+    }
+
+    protected function recalculateBalanceTimeline(CustomerEventBalance $balance): void
+    {
+        $credits = TicketOrder::query()
+            ->where('customer_id', $balance->customer_id)
+            ->where('event_id', $balance->event_id)
+            ->where('status', 'paid')
+            ->get()
+            ->map(function (TicketOrder $order): array {
+                $amount = round((float) (data_get($order->metadata, 'customer_balance_amount') ?? $order->subtotal ?? 0), 2);
+                $appliedAt = data_get($order->metadata, 'customer_balance_applied_at');
+                $occurredAt = $appliedAt ? Carbon::parse($appliedAt) : ($order->paid_at ?? $order->created_at ?? now());
+
+                return [
+                    'type' => 'credit',
+                    'id' => $order->id,
+                    'at' => $occurredAt,
+                    'amount' => $amount,
+                ];
+            })
+            ->filter(fn (array $entry): bool => $entry['amount'] > 0);
+
+        $charges = PosCharge::query()
+            ->where('customer_event_balance_id', $balance->id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        $timeline = $credits
+            ->merge($charges->map(fn (PosCharge $charge): array => [
+                'type' => 'charge',
+                'id' => $charge->id,
+                'at' => $charge->created_at ?? now(),
+                'amount' => round((float) $charge->total, 2),
+            ]))
+            ->sort(function (array $left, array $right): int {
+                $timeCompare = $left['at']->getTimestamp() <=> $right['at']->getTimestamp();
+
+                if ($timeCompare !== 0) {
+                    return $timeCompare;
+                }
+
+                if ($left['type'] !== $right['type']) {
+                    return $left['type'] === 'credit' ? -1 : 1;
+                }
+
+                return $left['id'] <=> $right['id'];
+            })
+            ->values();
+
+        $runningBalance = 0.0;
+        $chargeIds = [];
+
+        foreach ($timeline as $entry) {
+            if ($entry['type'] === 'credit') {
+                $runningBalance = round($runningBalance + $entry['amount'], 2);
+
+                continue;
+            }
+
+            $charge = $charges->firstWhere('id', $entry['id']);
+
+            if (! $charge) {
+                continue;
+            }
+
+            $before = round($runningBalance, 2);
+            $after = round($before - $entry['amount'], 2);
+
+            $charge->update([
+                'balance_before' => $before,
+                'balance_after' => $after,
+            ]);
+
+            $runningBalance = $after;
+            $chargeIds[] = $charge->id;
+        }
+
+        $lastChargeId = empty($chargeIds) ? null : end($chargeIds);
+
+        $balance->update([
+            'balance' => round($runningBalance, 2),
+            'total_consumed' => round((float) $charges->sum('total'), 2),
+            'metadata' => array_merge($balance->metadata ?? [], [
+                'last_pos_charge_id' => $lastChargeId,
+                'last_pos_charge_at' => $lastChargeId
+                    ? optional($charges->firstWhere('id', $lastChargeId)?->created_at)->toIso8601String()
+                    : null,
+            ]),
+        ]);
     }
 }

@@ -8,6 +8,12 @@ use App\Models\TicketAttendee;
 use App\Models\TicketOrder;
 use App\Support\EventLineup;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Endroid\QrCode\Color\Color;
+use Endroid\QrCode\Encoding\Encoding;
+use Endroid\QrCode\ErrorCorrectionLevel;
+use Endroid\QrCode\QrCode;
+use Endroid\QrCode\RoundBlockSizeMode;
+use Endroid\QrCode\Writer\PngWriter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -144,6 +150,7 @@ class TicketPassPdfService
                         : ($unitBasePrice > 0 ? 'Consumible incluido: $' . number_format($unitBasePrice, 0) . ' MXN' : null),
                     'code' => strtoupper(substr($attendee->invite_token, -6)),
                     'qrUrl' => route('tickets.checkin.qr', ['token' => $attendee->invite_token]),
+                    'qrImageDataUri' => $this->buildQrDataUri($attendee->invite_token),
                     'index' => $index,
                 ]);
 
@@ -170,6 +177,7 @@ class TicketPassPdfService
                     : null,
                 'code' => strtoupper(substr($attendee->invite_token, -6)),
                 'qrUrl' => route('tickets.checkin.qr', ['token' => $attendee->invite_token]),
+                'qrImageDataUri' => $this->buildQrDataUri($attendee->invite_token),
                 'index' => 1,
             ],
         ]);
@@ -189,9 +197,24 @@ class TicketPassPdfService
                 'consumo_note' => 'Guest list sin consumo. Este pase incluye unicamente el acceso al evento.',
                 'code' => $entry->getCheckInCode(),
                 'qrUrl' => $entry->getCheckInQrUrl(),
+                'qrImageDataUri' => $this->buildQrDataUri($entry->invite_token),
                 'index' => 1,
             ],
         ]);
+    }
+
+    protected function buildQrDataUri(string $payload): string
+    {
+        $qrCode = QrCode::create($payload)
+            ->setEncoding(new Encoding('UTF-8'))
+            ->setErrorCorrectionLevel(ErrorCorrectionLevel::Low)
+            ->setSize(320)
+            ->setMargin(10)
+            ->setRoundBlockSizeMode(RoundBlockSizeMode::Margin)
+            ->setForegroundColor(new Color(18, 18, 18))
+            ->setBackgroundColor(new Color(255, 255, 255));
+
+        return (new PngWriter())->write($qrCode)->getDataUri();
     }
 
     protected function buildEventAssets(?Event $event): array

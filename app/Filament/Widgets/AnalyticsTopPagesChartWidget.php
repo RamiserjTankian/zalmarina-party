@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\AnalyticsPageview;
+use App\Services\AnalyticsInsightsService;
 use Filament\Widgets\ChartWidget;
 
 class AnalyticsTopPagesChartWidget extends ChartWidget
@@ -13,26 +13,18 @@ class AnalyticsTopPagesChartWidget extends ChartWidget
 
     protected function getData(): array
     {
-        $since = now()->subDays((int) config('analytics.dashboard_days', 30));
-
-        $pages = AnalyticsPageview::query()
-            ->selectRaw('path, COUNT(*) as count')
-            ->where('created_at', '>=', $since)
-            ->groupBy('path')
-            ->orderByDesc('count')
-            ->limit(8)
-            ->get();
+        $pages = app(AnalyticsInsightsService::class)->dashboard()['top_pages'];
 
         return [
             'datasets' => [
                 [
                     'label' => 'Pageviews',
-                    'data' => $pages->pluck('count')->all(),
+                    'data' => array_column($pages, 'pageviews'),
                     'backgroundColor' => 'rgba(34, 197, 94, 0.6)',
                     'borderColor' => 'rgb(34, 197, 94)',
                 ],
             ],
-            'labels' => $pages->pluck('path')->all(),
+            'labels' => array_column($pages, 'path'),
         ];
     }
 

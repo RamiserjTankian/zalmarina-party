@@ -544,7 +544,7 @@ html, body {
 
                     <div class="qr-shell">
                         <div class="scan-label">Escanear en entrada</div>
-                        <img src="{{ $att['qrUrl'] }}" alt="QR de acceso">
+                        <img src="{{ $att['qrImageDataUri'] ?? $att['qrUrl'] }}" alt="QR de acceso">
                         <div class="code-label">Código de respaldo</div>
                         <div class="code-value">{{ $att['code'] }}</div>
                     </div>

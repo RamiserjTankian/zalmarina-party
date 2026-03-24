@@ -176,6 +176,19 @@
     }
 
     if (!purchaseAlreadyTracked) {
+        window.LapsiqueTracker.track('payment_returned', {
+            category: 'commerce',
+            label: 'paid',
+            value: orderTotal,
+            metadata: {
+                order_id: '{{ $order->public_id }}',
+                event_id: '{{ $event->id }}',
+                payment_status: 'paid',
+                payment_provider: '{{ $order->payment_provider }}',
+                currency: orderCurrency,
+            },
+        });
+
         window.LapsiqueTracker.track('purchase_completed', {
             category: 'commerce',
             label: @json($event->title),
@@ -184,6 +197,7 @@
                 order_id: '{{ $order->public_id }}',
                 event_id: '{{ $event->id }}',
                 content_ids: @json($order->items->pluck('ticket_product_id')),
+                payment_provider: '{{ $order->payment_provider }}',
                 currency: orderCurrency,
             },
         });

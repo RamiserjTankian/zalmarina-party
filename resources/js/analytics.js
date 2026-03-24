@@ -7,6 +7,8 @@ const dntEnabled =
     navigator.msDoNotTrack === '1';
 const sessionTtlMinutes = Number(analyticsConfig.sessionTimeout || 30);
 const SESSION_TTL_MS = sessionTtlMinutes * 60 * 1000;
+const presenceConfig = analyticsConfig.presence || {};
+const HEARTBEAT_INTERVAL_MS = Math.max(Number(presenceConfig.heartbeatIntervalSeconds || 15), 10) * 1000;
 const visitorId = dntEnabled ? null : getOrCreateVisitorId();
 const utmParams = getPersistedUtmParams();
 const analyticsEnabled = Boolean(analyticsConfig.enabled && analyticsConfig.endpoint);
@@ -41,6 +43,7 @@ if (sampledVisitor) {
     initFormTracking();
     initEngagementTracking();
     initSectionTracking();
+    initPresenceTracking();
 }
 
 function getContext() {
@@ -215,6 +218,11 @@ function initEngagementTracking() {
             category: 'engagement',
             label: 'time_on_page',
             value: seconds,
+            metadata: {
+                page_duration_seconds: seconds,
+                session_duration_seconds: getSessionAgeSeconds(),
+                visibility: document.visibilityState,
+            },
             useBeacon: true,
         });
     };
@@ -269,6 +277,50 @@ function initSectionTracking() {
     );
 
     sections.forEach((section) => observer.observe(section));
+}
+
+function initPresenceTracking() {
+    const sendHeartbeat = (reason = 'heartbeat', useBeacon = false) => {
+        if (document.visibilityState === 'hidden' && !useBeacon) {
+            return;
+        }
+
+        send(
+            {
+                type: 'heartbeat',
+                url: window.location.href,
+                path: window.location.pathname,
+                title: document.title,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                language: navigator.language,
+                viewport: {
+                    width: window.innerWidth,
+                    height: window.innerHeight,
+                },
+                screen: {
+                    width: window.screen?.width || null,
+                    height: window.screen?.height || null,
+                },
+                presence: {
+                    reason,
+                    visibility: document.visibilityState,
+                    session_age_seconds: getSessionAgeSeconds(),
+                },
+            },
+            useBeacon
+        );
+    };
+
+    window.setInterval(() => {
+        sendHeartbeat();
+    }, HEARTBEAT_INTERVAL_MS);
+
+    window.addEventListener('focus', () => sendHeartbeat('focus'));
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            sendHeartbeat('visible');
+        }
+    });
 }
 
 function syncTrackingForms(root = document) {
@@ -401,12 +453,26 @@ function getOrCreateSession(ttlMs) {
     if (!session || !session.id || !session.lastActivity || now - session.lastActivity > ttlMs) {
         session = {
             id: generateUuid(),
+            startedAt: now,
             lastActivity: now,
         };
+        safeSetStorage(key, JSON.stringify(session));
+    } else if (!session.startedAt) {
+        session.startedAt = session.lastActivity || now;
         safeSetStorage(key, JSON.stringify(session));
     }
 
     return session;
+}
+
+function getSessionAgeSeconds() {
+    sessionData = getOrCreateSession(SESSION_TTL_MS);
+
+    if (!sessionData?.startedAt) {
+        return null;
+    }
+
+    return Math.max(1, Math.round((Date.now() - Number(sessionData.startedAt)) / 1000));
 }
 
 function getPersistedUtmParams() {

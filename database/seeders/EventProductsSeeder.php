@@ -17,6 +17,7 @@ use Illuminate\Database\Seeder;
  * Todos los precios ya incluyen el 15% de cargo de servicio.
  *
  * Cálculo de precios:
+ *   Local:      $600 base × 1.15 = $690 por persona
  *   General:    $1,000 base × 1.15 = $1,150 por persona
  *   Mesa DJ:    $6,000 base × 1.15 = $6,900 por mesa (6 personas)
  *   Mesa Back:  $14,400 base × 1.15 = $16,560 por mesa (8 personas)
@@ -46,13 +47,26 @@ class EventProductsSeeder extends Seeder
         $products = [
             [
                 'category'           => 'ticket',
+                'name'               => 'Ticket Local Progreso',
+                'description'        => 'Acceso local con $600 MXN de consumo. Presentar ID de Puerto Progreso al ingreso.',
+                'price'              => 690.00,
+                'service_charge_pct' => 15.00,
+                'access_units'       => 1,
+                'check_in_limit'     => 1,
+                'stock'              => 40,
+                'max_per_order'      => 4,
+                'currency'           => 'MXN',
+                'is_active'          => true,
+            ],
+            [
+                'category'           => 'ticket',
                 'name'               => 'Acceso con $1,000 MXN de consumo',
                 'description'        => 'Standing · Acceso libre a las áreas públicas del venue. El 100% del monto pagado se convierte en crédito para consumo de bebidas durante el evento.',
                 'price'              => 1150.00,
                 'service_charge_pct' => 15.00,
                 'access_units'       => 1,
                 'check_in_limit'     => 1,
-                'stock'              => 216,
+                'stock'              => 176,
                 'max_per_order'      => 10,
                 'currency'           => 'MXN',
                 'is_active'          => true,

@@ -2,11 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\AnalyticsDeepDiveWidget;
 use App\Filament\Widgets\AnalyticsDeviceChartWidget;
+use App\Filament\Widgets\AnalyticsHourlyActivityChartWidget;
+use App\Filament\Widgets\AnalyticsRealtimeWidget;
+use App\Filament\Widgets\AnalyticsSourceBreakdownWidget;
 use App\Filament\Widgets\AnalyticsStatsWidget;
-use App\Filament\Widgets\AnalyticsTopClicksChartWidget;
 use App\Filament\Widgets\AnalyticsTopPagesChartWidget;
-use App\Filament\Widgets\AnalyticsTopReferrersChartWidget;
 use App\Filament\Widgets\AnalyticsTrafficChartWidget;
 use BackedEnum;
 use Filament\Pages\Dashboard;
@@ -30,11 +32,13 @@ class AnalyticsDashboard extends Dashboard
     {
         return [
             AnalyticsStatsWidget::class,
+            AnalyticsRealtimeWidget::class,
             AnalyticsTrafficChartWidget::class,
+            AnalyticsHourlyActivityChartWidget::class,
+            AnalyticsSourceBreakdownWidget::class,
             AnalyticsTopPagesChartWidget::class,
-            AnalyticsTopReferrersChartWidget::class,
             AnalyticsDeviceChartWidget::class,
-            AnalyticsTopClicksChartWidget::class,
+            AnalyticsDeepDiveWidget::class,
         ];
     }
 }

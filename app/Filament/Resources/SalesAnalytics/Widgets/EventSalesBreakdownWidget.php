@@ -21,18 +21,28 @@ class EventSalesBreakdownWidget extends Widget
             return [
                 'summary' => [],
                 'funnelRows' => [],
+                'modalFunnelRows' => [],
                 'sourceRows' => collect(),
                 'deviceRows' => collect(),
                 'referrerRows' => collect(),
+                'modalReasonRows' => collect(),
+                'modalProgressRows' => collect(),
+                'productRows' => collect(),
+                'paymentOutcomeRows' => collect(),
             ];
         }
 
         return [
             'summary' => $insights->summary(),
             'funnelRows' => $insights->funnelRows(),
+            'modalFunnelRows' => $insights->modalFunnelRows(),
             'sourceRows' => $insights->sourceBreakdown(),
             'deviceRows' => $insights->deviceBreakdown(),
             'referrerRows' => $insights->referrerBreakdown(),
+            'modalReasonRows' => $insights->modalCloseReasonBreakdown(),
+            'modalProgressRows' => $insights->modalProgressBreakdown(),
+            'productRows' => $insights->productBreakdown(),
+            'paymentOutcomeRows' => $insights->paymentOutcomeBreakdown(),
         ];
     }
 }

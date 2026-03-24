@@ -22,6 +22,10 @@
                     'trackClicks' => config('analytics.track_clicks'),
                     'trackForms' => config('analytics.track_forms'),
                     'trackEngagement' => config('analytics.track_engagement'),
+                    'presence' => [
+                        'heartbeatIntervalSeconds' => config('analytics.presence.heartbeat_interval_seconds'),
+                        'activeWindowSeconds' => config('analytics.presence.active_window_seconds'),
+                    ],
                 ];
             @endphp
             <script>

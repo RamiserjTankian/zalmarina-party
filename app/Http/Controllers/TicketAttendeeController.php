@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\SendTicketAccessEmailJob;
 use App\Models\Customer;
 use App\Models\TicketAttendee;
 use App\Models\TicketOrder;
@@ -106,9 +105,6 @@ class TicketAttendeeController extends Controller
                     'registered_at' => $attendee->registered_at ?? now(),
                 ]);
 
-                if (! $wasRegistered) {
-                    SendTicketAccessEmailJob::dispatchAfterResponse($attendee);
-                }
             }
 
             $orderService->updateAttendeesRegisteredCount($order);
@@ -120,7 +116,7 @@ class TicketAttendeeController extends Controller
             ->with(
                 'success',
                 $order->attendees_registered >= $order->attendees_expected
-                    ? 'Listo. Todos los accesos quedaron registrados y los QR fueron enviados.'
+                    ? 'Listo. Todos los accesos quedaron registrados. Usa el PDF adjunto del correo de compra para compartir los QR.'
                     : 'Cambios guardados. Puedes volver después para registrar los invitados faltantes.'
             );
     }

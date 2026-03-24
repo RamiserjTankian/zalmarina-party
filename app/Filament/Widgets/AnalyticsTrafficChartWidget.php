@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\AnalyticsPageview;
+use App\Services\AnalyticsInsightsService;
 use Filament\Widgets\ChartWidget;
 
 class AnalyticsTrafficChartWidget extends ChartWidget
@@ -11,41 +11,40 @@ class AnalyticsTrafficChartWidget extends ChartWidget
 
     protected ?string $heading = 'Pageviews por dia';
 
-    protected int | string | array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'full';
 
     protected function getData(): array
     {
-        $days = (int) config('analytics.dashboard_days', 30);
-        $since = now()->subDays($days);
-
-        $pageviews = AnalyticsPageview::query()
-            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
-            ->where('created_at', '>=', $since)
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get();
-
-        $labels = [];
-        $data = [];
-
-        for ($i = $days - 1; $i >= 0; $i--) {
-            $date = now()->subDays($i)->format('Y-m-d');
-            $labels[] = now()->subDays($i)->format('M d');
-            $entry = $pageviews->firstWhere('date', $date);
-            $data[] = $entry ? (int) $entry->count : 0;
-        }
+        $rows = app(AnalyticsInsightsService::class)->dashboard()['daily_traffic'];
 
         return [
             'datasets' => [
                 [
                     'label' => 'Pageviews',
-                    'data' => $data,
+                    'data' => array_column($rows, 'pageviews'),
                     'backgroundColor' => 'rgba(59, 130, 246, 0.2)',
                     'borderColor' => 'rgb(59, 130, 246)',
                     'borderWidth' => 2,
+                    'tension' => 0.35,
+                ],
+                [
+                    'label' => 'Visitantes unicos',
+                    'data' => array_column($rows, 'unique_visitors'),
+                    'backgroundColor' => 'rgba(16, 185, 129, 0.12)',
+                    'borderColor' => 'rgb(16, 185, 129)',
+                    'borderWidth' => 2,
+                    'tension' => 0.35,
+                ],
+                [
+                    'label' => 'Ordenes pagadas',
+                    'data' => array_column($rows, 'paid_orders'),
+                    'backgroundColor' => 'rgba(234, 179, 8, 0.18)',
+                    'borderColor' => 'rgb(234, 179, 8)',
+                    'borderWidth' => 2,
+                    'tension' => 0.35,
                 ],
             ],
-            'labels' => $labels,
+            'labels' => array_column($rows, 'label'),
         ];
     }
 

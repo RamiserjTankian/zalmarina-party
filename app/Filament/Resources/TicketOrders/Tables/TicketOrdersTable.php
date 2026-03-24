@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TicketOrders\Tables;
 
+use App\Filament\Support\TicketOrderSendQrAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -71,6 +72,7 @@ class TicketOrdersTable
                     ]),
             ])
             ->actions([
+                TicketOrderSendQrAction::make(),
                 ViewAction::make(),
             ]);
     }

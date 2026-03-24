@@ -103,12 +103,16 @@ class MailDeliveryService
             ->post($endpoint, $payload);
 
         if (! $response->successful()) {
+            $errorBody = Str::limit(trim($response->body()), 500, '...');
+
             Log::error('Mailtrap API error', [
                 'status' => $response->status(),
-                'body' => $response->body(),
+                'body' => $errorBody,
             ]);
 
-            throw new \RuntimeException('Mailtrap API error: ' . $response->status());
+            throw new \RuntimeException(
+                'Mailtrap API error: ' . $response->status() . ($errorBody !== '' ? ' - ' . $errorBody : '')
+            );
         }
 
         if ($delayMs > 0) {
@@ -149,7 +153,7 @@ class MailDeliveryService
                 'content' => base64_encode(File::get($path)),
                 'filename' => $filename,
                 'disposition' => $options['disposition'] ?? 'attachment',
-                'mimetype' => $mime,
+                'type' => $mime,
             ];
         }
 
@@ -160,7 +164,7 @@ class MailDeliveryService
                 'content' => base64_encode((string) ($attachment['data'] ?? '')),
                 'filename' => $attachment['name'] ?? 'attachment.bin',
                 'disposition' => $options['disposition'] ?? 'attachment',
-                'mimetype' => $options['mime'] ?? 'application/octet-stream',
+                'type' => $options['mime'] ?? 'application/octet-stream',
             ];
         }
 
@@ -180,13 +184,13 @@ class MailDeliveryService
                 'content' => base64_encode((string) Storage::disk($disk)->get($path)),
                 'filename' => $filename,
                 'disposition' => $options['disposition'] ?? 'attachment',
-                'mimetype' => $mime,
+                'type' => $mime,
             ];
         }
 
         return collect($attachments)
             ->filter(fn (array $attachment) => $attachment['content'] !== '')
-            ->unique(fn (array $attachment) => $attachment['filename'] . '|' . $attachment['mimetype'])
+            ->unique(fn (array $attachment) => $attachment['filename'] . '|' . $attachment['type'])
             ->values()
             ->all();
     }

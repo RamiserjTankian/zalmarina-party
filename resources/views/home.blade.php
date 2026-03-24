@@ -78,12 +78,14 @@
     $ticketsUrl   = $featuredEvent ? route('events.show', $featuredEvent) . '#tickets' : '#';
     $canRegister  = (bool) $featuredEvent;
     // Todos los productos activos para el modal de reservación directo
-    $modalProducts = $featuredEvent ? $featuredEvent->ticketProducts->sortBy(fn ($p) => match($p->category) {
-        'ticket'  => 0,
-        'consumo' => 1,
-        'table'   => 2,
-        default   => 9,
-    }) : collect();
+    $modalProducts = $featuredEvent ? $featuredEvent->ticketProducts->sortBy(fn ($p) => match (true) {
+        $p->name === 'Ticket Local Progreso' => 0,
+        $p->name === 'Acceso con $1,000 MXN de consumo' => 1,
+        $p->category === 'ticket' => 2,
+        $p->category === 'consumo' => 3,
+        $p->category === 'table' => 4,
+        default => 9,
+    })->values() : collect();
     $hasErrors = isset($errors) && $errors->any();
 @endphp
 
@@ -123,35 +125,6 @@
 
 @section('content')
 
-{{-- Floating login icon — fixed top-right, adapts on scroll --}}
-<div
-    x-data="{ scrolled: false }"
-    x-init="window.addEventListener('scroll', () => { scrolled = window.scrollY > 60 })"
-    class="fixed top-0 right-0 z-50 flex items-center"
-    :class="scrolled
-        ? 'top-0 right-0 px-4 py-3 bg-[#FDFAF6]/95 backdrop-blur-md border-b border-r-0 border-l-0 border-[#DED2BB] shadow-sm w-full justify-end'
-        : 'top-4 right-4 px-0 py-0 bg-transparent w-auto'"
-    style="transition: background 0.3s, box-shadow 0.3s, padding 0.3s;"
->
-    <a
-        href="{{ route('customers.login') }}"
-        aria-label="Ver mis tickets"
-        title="Ver mis tickets"
-        class="flex items-center gap-2 rounded-full px-3 py-2 transition-all duration-200"
-        :class="scrolled
-            ? 'text-[#6B7F8E] hover:text-[#1A2D3D] hover:bg-[#F0EBE0]'
-            : 'text-white/80 hover:text-white hover:bg-white/10'"
-    >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
-        </svg>
-        <span
-            class="text-xs font-semibold uppercase tracking-widest transition-all duration-200"
-            :class="scrolled ? 'inline' : 'hidden sm:inline'"
-        >Mis tickets</span>
-    </a>
-</div>
-
 <section id="hero" class="hero-section" data-analytics-section="hero">
     <div class="hero-bg" style="background-image: url('{{ $heroBg }}');"></div>
     <div class="hero-overlay"></div>
@@ -180,7 +153,7 @@
                 </div>
 
                 <p class="mt-8 max-w-2xl text-white/85 leading-relaxed" style="font-size: 1.05rem;">
-                    Garantiza tu acceso con $1,000 MXN consumibles el dia del evento en alimentos y/o bebidas, mas 15% de cargo por servicio.
+                    Opciones de acceso con consumo desde $600 MXN y hasta $1,000 MXN para el evento, mas 15% de cargo por servicio.
                 </p>
 
                 @if (session('guestlist_success'))
@@ -205,8 +178,11 @@
                         Ver evento
                     </a>
                     @endif
-                    <a href="{{ route('customers.login') }}" class="text-sm font-medium text-white/80 hover:text-white underline underline-offset-2 transition-colors">
-                        ¿Ya compraste? Ver mis tickets
+                    <a href="{{ route('customers.login') }}" class="inline-flex items-center gap-2 text-sm font-medium text-white/80 hover:text-white underline underline-offset-2 transition-colors">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 8.25V6.75A2.25 2.25 0 0 1 6.75 4.5h10.5a2.25 2.25 0 0 1 2.25 2.25v1.5M4.5 8.25h15M4.5 8.25v7.5A2.25 2.25 0 0 0 6.75 18h10.5a2.25 2.25 0 0 0 2.25-2.25v-7.5M9 12h6"/>
+                        </svg>
+                        <span>¿Ya compraste? Ver mis tickets</span>
                     </a>
                 </div>
             </div>
@@ -345,8 +321,11 @@
                         Ver evento
                     </a>
                     @endif
-                    <a href="{{ route('customers.login') }}" class="text-sm font-medium text-[var(--marine-600)] hover:text-[var(--marine-800)] underline underline-offset-2 transition-colors">
-                        ¿Ya compraste? Ver mis tickets
+                    <a href="{{ route('customers.login') }}" class="inline-flex items-center gap-2 text-sm font-medium text-[var(--marine-600)] hover:text-[var(--marine-800)] underline underline-offset-2 transition-colors">
+                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 8.25V6.75A2.25 2.25 0 0 1 6.75 4.5h10.5a2.25 2.25 0 0 1 2.25 2.25v1.5M4.5 8.25h15M4.5 8.25v7.5A2.25 2.25 0 0 0 6.75 18h10.5a2.25 2.25 0 0 0 2.25-2.25v-7.5M9 12h6"/>
+                        </svg>
+                        <span>¿Ya compraste? Ver mis tickets</span>
                     </a>
                 </div>
             </div>
@@ -354,21 +333,255 @@
     </div>
 </section>
 
-@if($featuredEvent?->location)
-<section id="venue" class="bg-[#F7F0E6] py-20 md:py-24" data-analytics-section="venue">
-    @php
-        $location = $featuredEvent->location;
-        $venueGallery = $location->getMedia('gallery');
-        $venueCover = $location->getFirstMedia('cover');
-        $venueImages = collect();
-        if ($venueCover) {
-            $venueImages->push((object)['url' => $venueCover->getUrl('thumb') ?: $venueCover->getUrl(), 'alt' => $location->name]);
+@if($featuredEvent && ($featuredEvent->getMedia('venue_gallery')->isNotEmpty() || $featuredEvent?->location))
+<style>
+    .venue-mosaic {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.9rem;
+        grid-auto-flow: dense;
+    }
+
+    .venue-mosaic__item {
+        position: relative;
+        min-height: 220px;
+        overflow: hidden;
+        border: 1px solid rgba(26, 45, 61, 0.08);
+        border-radius: 22px;
+        background: #e7dcc9;
+        box-shadow: 0 16px 34px rgba(26, 45, 61, 0.12);
+        cursor: zoom-in;
+        isolation: isolate;
+    }
+
+    .venue-mosaic__item--portrait {
+        min-height: 360px;
+    }
+
+    .venue-mosaic__item--feature {
+        grid-column: span 2;
+    }
+
+    .venue-mosaic__image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 320ms ease;
+    }
+
+    .venue-mosaic__image--portrait {
+        object-position: center top;
+    }
+
+    .venue-mosaic__item:hover .venue-mosaic__image {
+        transform: scale(1.04);
+    }
+
+    .venue-mosaic__overlay {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(7, 30, 42, 0.04), rgba(7, 30, 42, 0.22));
+        opacity: 0;
+        transition: opacity 220ms ease;
+    }
+
+    .venue-mosaic__item:hover .venue-mosaic__overlay {
+        opacity: 1;
+    }
+
+    .venue-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+    }
+
+    .venue-lightbox__backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(7, 30, 42, 0.86);
+        backdrop-filter: blur(6px);
+    }
+
+    .venue-lightbox__dialog {
+        position: relative;
+        z-index: 1;
+        width: min(1120px, 100%);
+        display: grid;
+        gap: 1rem;
+        justify-items: center;
+    }
+
+    .venue-lightbox__frame {
+        position: relative;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .venue-lightbox__image {
+        max-width: min(100%, 980px);
+        max-height: 82vh;
+        border-radius: 24px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+        background: #102432;
+    }
+
+    .venue-lightbox__close,
+    .venue-lightbox__nav {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        color: #fff;
+        backdrop-filter: blur(10px);
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+        transition: background 180ms ease, transform 180ms ease;
+    }
+
+    .venue-lightbox__close:hover,
+    .venue-lightbox__nav:hover {
+        background: rgba(255, 255, 255, 0.24);
+        transform: translateY(-1px);
+    }
+
+    .venue-lightbox__close svg,
+    .venue-lightbox__nav svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .venue-lightbox__close {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 44px;
+        height: 44px;
+    }
+
+    .venue-lightbox__nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 52px;
+        height: 52px;
+    }
+
+    .venue-lightbox__nav--prev {
+        left: 0.75rem;
+    }
+
+    .venue-lightbox__nav--next {
+        right: 0.75rem;
+    }
+
+    .venue-lightbox__meta {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.7rem 1rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+        backdrop-filter: blur(10px);
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    @media (min-width: 768px) {
+        .venue-mosaic {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
-        foreach ($venueGallery as $m) {
-            $venueImages->push((object)['url' => $m->getUrl('thumb') ?: $m->getUrl(), 'alt' => $location->name]);
+
+        .venue-mosaic__item--portrait {
+            grid-row: span 2;
+            min-height: 0;
+            aspect-ratio: 3 / 4;
         }
-        $venueImages = $venueImages->map(fn ($p) => (object)['url' => $p->url && !str_starts_with($p->url, 'http') ? url($p->url) : $p->url, 'alt' => $p->alt]);
-    @endphp
+
+        .venue-mosaic__item--landscape {
+            aspect-ratio: 4 / 3;
+            min-height: 0;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .venue-lightbox__nav {
+            top: auto;
+            bottom: -3.5rem;
+            transform: none;
+        }
+
+        .venue-lightbox__nav--prev {
+            left: calc(50% - 3.2rem);
+        }
+
+        .venue-lightbox__nav--next {
+            right: calc(50% - 3.2rem);
+        }
+
+        .venue-lightbox__meta {
+            margin-top: 3.5rem;
+        }
+    }
+</style>
+@php
+    $location = $featuredEvent->location;
+    $eventVenueGallery = $featuredEvent->getMedia('venue_gallery');
+    $locationVenueGallery = $location?->getMedia('gallery') ?? collect();
+    $venueCover = $location?->getFirstMedia('cover');
+    $venueName = $location?->name ?: ($featuredEvent->venue ?: 'Zal Marina');
+    $venueImages = collect();
+    $appendVenueImage = function ($media) use (&$venueImages, $venueName) {
+        if (! $media) {
+            return;
+        }
+
+        $originalUrl = $media->getUrl();
+        $thumbUrl = $media->getUrl('thumb') ?: $originalUrl;
+        $path = method_exists($media, 'getPath') ? $media->getPath() : null;
+        $dimensions = $path && is_file($path) ? @getimagesize($path) : false;
+        $width = is_array($dimensions) ? (int) ($dimensions[0] ?? 0) : 0;
+        $height = is_array($dimensions) ? (int) ($dimensions[1] ?? 0) : 0;
+        $isPortrait = $height > $width;
+
+        $venueImages->push((object) [
+            'url' => $originalUrl && ! str_starts_with($originalUrl, 'http') ? url($originalUrl) : $originalUrl,
+            'thumb_url' => $thumbUrl && ! str_starts_with($thumbUrl, 'http') ? url($thumbUrl) : $thumbUrl,
+            'alt' => $venueName,
+            'is_portrait' => $isPortrait,
+        ]);
+    };
+
+    foreach ($eventVenueGallery as $media) {
+        $appendVenueImage($media);
+    }
+
+    $appendVenueImage($venueCover);
+
+    foreach ($locationVenueGallery as $media) {
+        $appendVenueImage($media);
+    }
+
+    $venueImages = $venueImages
+        ->unique('url')
+        ->values();
+@endphp
+<section
+    id="venue"
+    class="bg-[#F7F0E6] py-20 md:py-24"
+    data-analytics-section="venue"
+>
     <div class="mx-auto max-w-6xl px-6">
         <h2 class="display font-bold text-[#1A2D3D] text-center" style="font-size: clamp(2rem, 5vw, 3.5rem);">
             Zal Marina
@@ -382,11 +595,22 @@
 
         @if($venueImages->isNotEmpty())
         <div class="venue-gallery mt-10">
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                @foreach($venueImages->take(8) as $img)
-                <a href="{{ $img->url }}" target="_blank" rel="noopener" class="block rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-shadow aspect-[4/3] bg-[var(--beige-200)]">
-                    <img src="{{ $img->url }}" alt="{{ $img->alt }}" class="w-full h-full object-cover" loading="lazy">
-                </a>
+            <div class="venue-mosaic">
+                @foreach($venueImages as $img)
+                <button
+                    type="button"
+                    data-venue-open="{{ $loop->index }}"
+                    class="venue-mosaic__item {{ $img->is_portrait ? 'venue-mosaic__item--portrait' : 'venue-mosaic__item--landscape' }} {{ (! $img->is_portrait && $loop->iteration % 5 === 0) ? 'venue-mosaic__item--feature' : '' }}"
+                    aria-label="Abrir foto de {{ $img->alt }}"
+                >
+                    <img
+                        src="{{ $img->thumb_url }}"
+                        alt="{{ $img->alt }}"
+                        class="venue-mosaic__image {{ $img->is_portrait ? 'venue-mosaic__image--portrait' : '' }}"
+                        loading="lazy"
+                    >
+                    <span class="venue-mosaic__overlay"></span>
+                </button>
                 @endforeach
             </div>
         </div>
@@ -403,7 +627,138 @@
         </div>
         @endif
     </div>
+
+    <div
+        id="venueLightbox"
+        class="venue-lightbox"
+        style="display: none;"
+        data-images='@json($venueImages->map(fn ($img) => ["url" => $img->url, "alt" => $img->alt])->values())'
+    >
+        <div class="venue-lightbox__backdrop" data-venue-close></div>
+        <div class="venue-lightbox__dialog">
+            <div class="venue-lightbox__frame">
+                <button type="button" class="venue-lightbox__close" data-venue-close aria-label="Cerrar galería">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18" />
+                    </svg>
+                </button>
+                <button type="button" class="venue-lightbox__nav venue-lightbox__nav--prev" data-venue-prev aria-label="Foto anterior">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" />
+                    </svg>
+                </button>
+                <img
+                    id="venueLightboxImage"
+                    class="venue-lightbox__image"
+                    src=""
+                    alt="{{ $venueName }}"
+                >
+                <button type="button" class="venue-lightbox__nav venue-lightbox__nav--next" data-venue-next aria-label="Siguiente foto">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" />
+                    </svg>
+                </button>
+            </div>
+            <div class="venue-lightbox__meta">
+                <span id="venueLightboxCounter"></span>
+                <span id="venueLightboxCaption">{{ $venueName }}</span>
+            </div>
+        </div>
+    </div>
 </section>
+<script>
+    (function () {
+        var lightbox = document.getElementById('venueLightbox');
+
+        if (!lightbox) return;
+
+        var imageEl = document.getElementById('venueLightboxImage');
+        var counterEl = document.getElementById('venueLightboxCounter');
+        var captionEl = document.getElementById('venueLightboxCaption');
+        var prevBtn = lightbox.querySelector('[data-venue-prev]');
+        var nextBtn = lightbox.querySelector('[data-venue-next]');
+        var closeButtons = lightbox.querySelectorAll('[data-venue-close]');
+        var openButtons = document.querySelectorAll('[data-venue-open]');
+        var images = [];
+        var activeIndex = 0;
+
+        try {
+            images = JSON.parse(lightbox.dataset.images || '[]');
+        } catch (error) {
+            images = [];
+        }
+
+        function render() {
+            if (!images.length || !imageEl) return;
+
+            var active = images[activeIndex] || images[0];
+
+            imageEl.src = active.url || '';
+            imageEl.alt = active.alt || '{{ $venueName }}';
+
+            if (counterEl) {
+                counterEl.textContent = (activeIndex + 1) + ' / ' + images.length;
+            }
+
+            if (captionEl) {
+                captionEl.textContent = active.alt || '{{ $venueName }}';
+            }
+
+            var multiple = images.length > 1;
+            if (prevBtn) prevBtn.style.display = multiple ? 'inline-flex' : 'none';
+            if (nextBtn) nextBtn.style.display = multiple ? 'inline-flex' : 'none';
+        }
+
+        function open(index) {
+            if (!images.length) return;
+
+            activeIndex = Math.max(0, Math.min(index, images.length - 1));
+            render();
+            lightbox.style.display = 'flex';
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function close() {
+            lightbox.style.display = 'none';
+            document.documentElement.style.overflow = '';
+            document.body.style.overflow = '';
+        }
+
+        function next() {
+            if (!images.length) return;
+            activeIndex = (activeIndex + 1) % images.length;
+            render();
+        }
+
+        function prev() {
+            if (!images.length) return;
+            activeIndex = (activeIndex - 1 + images.length) % images.length;
+            render();
+        }
+
+        openButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                open(Number(button.dataset.venueOpen || 0));
+            });
+        });
+
+        closeButtons.forEach(function (button) {
+            button.addEventListener('click', close);
+        });
+
+        if (prevBtn) prevBtn.addEventListener('click', prev);
+        if (nextBtn) nextBtn.addEventListener('click', next);
+
+        document.addEventListener('keydown', function (event) {
+            if (lightbox.style.display === 'none') return;
+
+            if (event.key === 'Escape') close();
+            if (event.key === 'ArrowRight') next();
+            if (event.key === 'ArrowLeft') prev();
+        });
+    })();
+</script>
 @endif
 
 {{-- ─── Exit-intent ──────────────────────────────────────── --}}
@@ -414,38 +769,53 @@
         <button type="button" id="exitIntentClose"
             style="position:absolute;top:0.75rem;right:0.9rem;border:0;background:transparent;font-size:1.5rem;line-height:1;color:#8B9EAB;cursor:pointer;"
             aria-label="Cerrar">×</button>
+        <div class="exit-intent-card__layout">
+            @if($flayerVerticalUrl)
+                <div class="exit-intent-card__media">
+                    <div class="exit-intent-card__poster">
+                        <img
+                            src="{{ $flayerVerticalUrl }}"
+                            alt="{{ $eventTitle }}"
+                            loading="lazy"
+                        >
+                    </div>
+                </div>
+            @endif
 
-        <p style="font-size:0.65rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#E2572E;margin-bottom:0.4rem;">
-            ¡Espera!
-        </p>
-        <h3 style="font-size:1.25rem;font-weight:700;color:#1A2D3D;line-height:1.25;margin-bottom:0.5rem;">
-            Garantiza tu lugar antes de irte
-        </h3>
-        <p style="font-size:0.82rem;color:#4A6070;line-height:1.55;margin-bottom:1.1rem;">
-            Registrate ahora o asegura tu acceso con <strong>$1,000 MXN consumibles</strong> en alimentos y/o bebidas el dia del evento. Capacidad limitada.
-        </p>
+            <div class="exit-intent-card__content">
+                <p style="font-size:0.65rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:#E2572E;margin-bottom:0.4rem;">
+                    ¡Espera!
+                </p>
+                <h3 style="font-size:1.25rem;font-weight:700;color:#1A2D3D;line-height:1.25;margin-bottom:0.5rem;">
+                    Garantiza tu lugar antes de irte
+                </h3>
+                <p style="font-size:0.82rem;color:#4A6070;line-height:1.55;margin-bottom:1.1rem;">
+                    Registrate ahora o asegura tu acceso con opciones de <strong>$600 o $1,000 MXN consumibles</strong> para el evento. Capacidad limitada.
+                </p>
 
-        {{-- Mini opciones --}}
-        <div style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1rem;">
-            <div style="display:flex;align-items:center;gap:0.6rem;background:#F5FBFD;border:1.5px solid #B8D8E8;border-radius:10px;padding:0.65rem 0.85rem;">
-                <span style="font-size:1rem;">✅</span>
-                <span style="font-size:0.78rem;color:#1A2D3D;font-weight:500;">Registro gratis · Paga consumo en puerta</span>
+                {{-- Mini opciones --}}
+                <div style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1rem;">
+                    <div style="display:flex;align-items:center;gap:0.6rem;background:#EEF7FB;border:1.5px solid #7BAFC4;border-radius:10px;padding:0.65rem 0.85rem;">
+                        <span style="font-size:1rem;">🪪</span>
+                        <span style="font-size:0.78rem;color:#1A2D3D;font-weight:500;">$690 MXN · Ticket Local Progreso + $600 consumibles</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.6rem;background:#FFF8E2;border:1.5px solid #C8A84B;border-radius:10px;padding:0.65rem 0.85rem;">
+                        <span style="font-size:1rem;">🥃</span>
+                        <span style="font-size:0.78rem;color:#1A2D3D;font-weight:500;">$1,150 MXN · Acceso garantizado + $1,000 consumibles</span>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:0.6rem;">
+                    <button type="button" id="exitIntentDismiss"
+                        style="flex:1;padding:0.7rem 1rem;border-radius:99px;border:1.5px solid #DED2BB;background:#fff;color:#6B7F8E;font-size:0.75rem;font-weight:600;cursor:pointer;letter-spacing:0.05em;">
+                        No, gracias
+                    </button>
+                    <button type="button" data-open-registro-modal id="exitIntentCta"
+                        style="flex:2;padding:0.7rem 1rem;border-radius:99px;border:none;background:linear-gradient(135deg,#E2572E,#C83C1A);color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;letter-spacing:0.12em;text-transform:uppercase;">
+                        Registrarme ahora
+                    </button>
+                </div>
             </div>
-            <div style="display:flex;align-items:center;gap:0.6rem;background:#FFF8E2;border:1.5px solid #C8A84B;border-radius:10px;padding:0.65rem 0.85rem;">
-                <span style="font-size:1rem;">🥃</span>
-                <span style="font-size:0.78rem;color:#1A2D3D;font-weight:500;">$1,150 MXN · Acceso garantizado + $1,000 consumibles</span>
-            </div>
-        </div>
-
-        <div style="display:flex;gap:0.6rem;">
-            <button type="button" id="exitIntentDismiss"
-                style="flex:1;padding:0.7rem 1rem;border-radius:99px;border:1.5px solid #DED2BB;background:#fff;color:#6B7F8E;font-size:0.75rem;font-weight:600;cursor:pointer;letter-spacing:0.05em;">
-                No, gracias
-            </button>
-            <button type="button" data-open-registro-modal id="exitIntentCta"
-                style="flex:2;padding:0.7rem 1rem;border-radius:99px;border:none;background:linear-gradient(135deg,#E2572E,#C83C1A);color:#fff;font-size:0.8rem;font-weight:700;cursor:pointer;letter-spacing:0.12em;text-transform:uppercase;">
-                Registrarme ahora
-            </button>
         </div>
     </div>
 </div>
@@ -460,7 +830,8 @@
 --}}
 @if($featuredEvent)
 @php
-    $defaultTicket = $modalProducts->first(fn($p) => $p->category === 'ticket');
+    $defaultTicket = $modalProducts->first(fn($p) => $p->name === 'Acceso con $1,000 MXN de consumo')
+        ?? $modalProducts->first(fn($p) => $p->category === 'ticket');
 @endphp
 <div id="registroModal" class="guestlist-modal" aria-hidden="true">
     <div class="guestlist-modal__backdrop" data-close-registro-modal></div>
@@ -545,6 +916,11 @@
                                         @endif
                                         @if($isSoldOut) · <span class="ro-soldout">Agotado</span>@endif
                                     </p>
+                                    @if($product->description)
+                                        <p class="ro-base col-span-2 mt-0.5">
+                                            {{ $product->description }}
+                                        </p>
+                                    @endif
                                     @if($hasCharge)
                                         <p class="ro-base col-span-2 mt-0.5">
                                             Consumible ${{ number_format($basePrice, 0) }} + servicio ${{ number_format($chargeAmt, 0) }}
@@ -779,6 +1155,17 @@
 
     if (!modal) return;
 
+    function dismissExitIntentOverlay() {
+        var exitOverlay = document.getElementById('exitIntent');
+
+        if (!exitOverlay || !exitOverlay.classList.contains('is-open')) {
+            return;
+        }
+
+        exitOverlay.classList.remove('is-open');
+        exitOverlay.setAttribute('aria-hidden', 'true');
+    }
+
     function setVisible(el, visible) {
         if (!el) return;
         el.hidden = !visible;
@@ -837,9 +1224,194 @@
         };
     }
 
+    var modalBody = modal ? modal.querySelector('.guestlist-modal__body') : null;
+    var freeForm = modal ? modal.querySelector('#registroStep2Free form') : null;
+    var modalSessionOpenedAt = null;
+    var modalSessionSubmitted = false;
+    var modalCloseTracked = false;
+    var modalCurrentStep = 'step1';
+    var modalScrollDepths = {};
+    var modalProgressMilestones = { free: {}, paid: {} };
+    var modalCompletedFields = { free: {}, paid: {} };
+    var modalFormStarted = { free: false, paid: false };
+    var modalViewedSteps = {};
+    var modalInteracted = false;
+
+    function normalizeFieldName(name) {
+        return String(name || 'field').replace(/\[\d+\]/g, '[]');
+    }
+
+    function trackModalEvent(name, metadata, useBeacon) {
+        trackSiteEvent(name, {
+            category: 'conversion',
+            label: 'landing_modal',
+            metadata: metadata || {},
+            useBeacon: Boolean(useBeacon),
+        });
+    }
+
+    function currentSelectionMeta() {
+        var selected = getSelected();
+
+        return {
+            event_id: '{{ $featuredEvent->id }}',
+            product_id: selected ? selected.value : null,
+            product_name: selected ? selected.dataset.productName : null,
+            product_category: selected ? selected.dataset.productCategory : null,
+            step: modalCurrentStep,
+        };
+    }
+
+    function resetModalAnalytics() {
+        modalSessionOpenedAt = Date.now();
+        modalSessionSubmitted = false;
+        modalCloseTracked = false;
+        modalCurrentStep = 'step1';
+        modalScrollDepths = {};
+        modalProgressMilestones = { free: {}, paid: {} };
+        modalCompletedFields = { free: {}, paid: {} };
+        modalFormStarted = { free: false, paid: false };
+        modalViewedSteps = {};
+        modalInteracted = false;
+    }
+
+    function modalDurationSeconds() {
+        if (!modalSessionOpenedAt) {
+            return 0;
+        }
+
+        return Math.max(1, Math.round((Date.now() - modalSessionOpenedAt) / 1000));
+    }
+
+    function collectFormProgress(form) {
+        if (!form) {
+            return {
+                completedFields: 0,
+                totalFields: 0,
+                progressPercent: 0,
+            };
+        }
+
+        var fields = Array.from(form.querySelectorAll('input, select, textarea')).filter(function(field) {
+            if (!field.name || field.disabled) return false;
+            if (field.type === 'hidden' || field.type === 'submit' || field.type === 'button') return false;
+            return true;
+        });
+
+        var total = fields.length;
+        var completed = fields.filter(function(field) {
+            if (field.type === 'checkbox' || field.type === 'radio') {
+                return field.checked;
+            }
+
+            return String(field.value || '').trim() !== '';
+        }).length;
+
+        return {
+            completedFields: completed,
+            totalFields: total,
+            progressPercent: total > 0 ? Math.round((completed / total) * 100) : 0,
+        };
+    }
+
+    function handleModalFieldEvent(formType, event) {
+        if (!modal.classList.contains('is-open')) {
+            return;
+        }
+
+        var target = event.target;
+        if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) {
+            return;
+        }
+
+        if (!target.name || target.type === 'hidden') {
+            return;
+        }
+
+        modalInteracted = true;
+
+        var formElement = formType === 'free' ? freeForm : form;
+        var progress = collectFormProgress(formElement);
+        var fieldName = normalizeFieldName(target.name);
+        var isCompleted = (target.type === 'checkbox' || target.type === 'radio')
+            ? target.checked
+            : String(target.value || '').trim() !== '';
+
+        if (!modalFormStarted[formType]) {
+            modalFormStarted[formType] = true;
+            trackModalEvent('reservation_form_started', Object.assign({
+                form_type: formType,
+                total_fields: progress.totalFields,
+            }, currentSelectionMeta()));
+        }
+
+        if (isCompleted && !modalCompletedFields[formType][fieldName]) {
+            modalCompletedFields[formType][fieldName] = true;
+            trackModalEvent('reservation_form_field_completed', Object.assign({
+                form_type: formType,
+                field_name: fieldName,
+                completed_fields: progress.completedFields,
+                total_fields: progress.totalFields,
+            }, currentSelectionMeta()));
+        }
+
+        [25, 50, 75, 100].forEach(function(threshold) {
+            if (progress.progressPercent >= threshold && !modalProgressMilestones[formType][threshold]) {
+                modalProgressMilestones[formType][threshold] = true;
+                trackModalEvent('reservation_form_progress', Object.assign({
+                    form_type: formType,
+                    progress_percent: threshold,
+                    completed_fields: progress.completedFields,
+                    total_fields: progress.totalFields,
+                }, currentSelectionMeta()));
+            }
+        });
+    }
+
+    function bindFormAnalytics(formElement, formType) {
+        if (!formElement || formElement.dataset.analyticsBound === '1') {
+            return;
+        }
+
+        formElement.dataset.analyticsBound = '1';
+
+        ['input', 'change', 'focusout'].forEach(function(eventName) {
+            formElement.addEventListener(eventName, function(event) {
+                handleModalFieldEvent(formType, event);
+            });
+        });
+    }
+
+    function reportModalClose(reason, useBeacon) {
+        if (!modal.classList.contains('is-open') || modalCloseTracked) {
+            return;
+        }
+
+        var activeForm = modalCurrentStep === 'step2free' ? freeForm : (modalCurrentStep === 'step2paid' ? form : null);
+        var progress = collectFormProgress(activeForm);
+        var metadata = Object.assign({
+            reason: reason,
+            duration_seconds: modalDurationSeconds(),
+            form_type: modalCurrentStep === 'step2free' ? 'free' : (modalCurrentStep === 'step2paid' ? 'paid' : null),
+            completed_fields: progress.completedFields,
+            total_fields: progress.totalFields,
+            progress_percent: progress.progressPercent,
+        }, currentSelectionMeta());
+
+        trackModalEvent('reservation_modal_closed', metadata, useBeacon);
+
+        if (!modalSessionSubmitted && (modalInteracted || modalCurrentStep !== 'step1')) {
+            trackModalEvent('reservation_modal_abandoned', metadata, useBeacon);
+        }
+
+        modalCloseTracked = true;
+    }
+
     var bodyScrollTop = 0;
     function openModal() {
+        resetModalAnalytics();
         setModalBusy(false);
+        dismissExitIntentOverlay();
         bodyScrollTop = window.scrollY || document.documentElement.scrollTop;
         document.body.classList.add('guestlist-modal-open');
         document.body.style.top = '-' + bodyScrollTop + 'px';
@@ -847,20 +1419,25 @@
         modal.setAttribute('aria-hidden', 'false');
         showStep('step1');
         updateResumen();
+        trackModalEvent('reservation_modal_session_started', currentSelectionMeta());
 
         if (!modalOpened) {
             modalOpened = true;
             trackSiteEvent('reservation_modal_opened', {
                 category: 'conversion',
                 label: 'landing_modal',
+                metadata: {
+                    event_id: '{{ $featuredEvent->id }}',
+                },
             });
             window.trackMetaPixelCustom('OpenReservationModal', {
                 page_type: 'landing',
             });
         }
     }
-    function closeModal() {
+    function closeModal(reason) {
         if (modal.classList.contains('is-busy')) return;
+        reportModalClose(reason || 'dismissed', false);
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('guestlist-modal-open');
@@ -872,11 +1449,44 @@
         btn.addEventListener('click', openModal);
     });
     modal.querySelectorAll('[data-close-registro-modal]').forEach(function(btn) {
-        btn.addEventListener('click', closeModal);
+        btn.addEventListener('click', function() {
+            closeModal(btn.classList.contains('guestlist-modal__close') ? 'close_button' : 'backdrop');
+        });
     });
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal('escape');
     });
+    window.addEventListener('pagehide', function() {
+        reportModalClose('pagehide', true);
+    });
+
+    if (modalBody) {
+        modalBody.addEventListener('scroll', function() {
+            if (!modal.classList.contains('is-open')) {
+                return;
+            }
+
+            var scrollable = modalBody.scrollHeight - modalBody.clientHeight;
+            if (scrollable <= 0) {
+                return;
+            }
+
+            var scrollPercent = Math.round((modalBody.scrollTop / scrollable) * 100);
+
+            [25, 50, 75, 90].forEach(function(depth) {
+                if (scrollPercent >= depth && !modalScrollDepths[depth]) {
+                    modalScrollDepths[depth] = true;
+                    trackModalEvent('reservation_modal_scroll_depth', Object.assign({
+                        depth_percent: depth,
+                        duration_seconds: modalDurationSeconds(),
+                    }, currentSelectionMeta()));
+                }
+            });
+        }, { passive: true });
+    }
+
+    bindFormAnalytics(freeForm, 'free');
+    bindFormAnalytics(form, 'paid');
 
 
     function getSelected() {
@@ -948,15 +1558,23 @@
     showStep('step1');
 
     function showStep(stepName) {
+        modalCurrentStep = stepName;
         setVisible(step1, stepName === 'step1');
         setVisible(step2Free, stepName === 'step2free');
         setVisible(step2Paid, stepName === 'step2paid');
         setVisible(footStep1, stepName === 'step1');
         setVisible(footPaid, stepName === 'step2paid');
 
+        if (!modalViewedSteps[stepName]) {
+            modalViewedSteps[stepName] = true;
+            trackModalEvent('reservation_modal_step_viewed', Object.assign({
+                viewed_step: stepName,
+                duration_seconds: modalDurationSeconds(),
+            }, currentSelectionMeta()));
+        }
+
         // scroll body al inicio
-        var body = modal.querySelector('.guestlist-modal__body');
-        if (body) body.scrollTop = 0;
+        if (modalBody) modalBody.scrollTop = 0;
     }
 
     if (btnCont) {
@@ -968,6 +1586,9 @@
                 trackSiteEvent('guestlist_form_started', {
                     category: 'lead',
                     label: 'landing_free_registration',
+                    metadata: {
+                        event_id: '{{ $featuredEvent->id }}',
+                    },
                 });
                 window.trackMetaPixelCustom('OpenGuestListForm', {
                     content_name: 'Guest List',
@@ -995,11 +1616,48 @@
                 window.trackMetaPixel('InitiateCheckout', metaPayload);
             }
 
+            trackSiteEvent('landing_cart_updated', {
+                category: 'commerce',
+                label: name,
+                value: Number(total.toFixed(2)),
+                metadata: {
+                    event_id: '{{ $featuredEvent->id }}',
+                    product_id: sel.value,
+                    quantity: qty,
+                    content_category: category,
+                },
+            });
+
+            trackSiteEvent('tickets_added_to_cart', {
+                category: 'commerce',
+                label: name,
+                value: Number(total.toFixed(2)),
+                metadata: {
+                    event_id: '{{ $featuredEvent->id }}',
+                    product_id: sel.value,
+                    quantity: qty,
+                    content_category: category,
+                },
+            });
+
             trackSiteEvent('landing_checkout_started', {
                 category: 'commerce',
                 label: name,
                 value: Number(total.toFixed(2)),
                 metadata: {
+                    event_id: '{{ $featuredEvent->id }}',
+                    product_id: sel.value,
+                    quantity: qty,
+                    content_category: category,
+                },
+            });
+
+            trackSiteEvent('checkout_started', {
+                category: 'commerce',
+                label: name,
+                value: Number(total.toFixed(2)),
+                metadata: {
+                    event_id: '{{ $featuredEvent->id }}',
                     product_id: sel.value,
                     quantity: qty,
                     content_category: category,
@@ -1091,16 +1749,39 @@
             var payload = buildSelectionPayload(selected, quantity);
 
             if (payload) {
+                var progress = collectFormProgress(form);
+                modalSessionSubmitted = true;
                 window.trackMetaPixel('AddPaymentInfo', payload);
                 trackSiteEvent('landing_checkout_submitted', {
                     category: 'commerce',
                     label: payload.content_name,
                     value: payload.value,
                     metadata: {
+                        event_id: '{{ $featuredEvent->id }}',
                         product_id: selected.value,
                         quantity: quantity,
                     },
                 });
+
+                trackSiteEvent('checkout_submitted', {
+                    category: 'commerce',
+                    label: payload.content_name,
+                    value: payload.value,
+                    metadata: {
+                        event_id: '{{ $featuredEvent->id }}',
+                        product_id: selected.value,
+                        quantity: quantity,
+                    },
+                });
+
+                trackModalEvent('reservation_form_submitted', Object.assign({
+                    form_type: 'paid',
+                    duration_seconds: modalDurationSeconds(),
+                    completed_fields: progress.completedFields,
+                    total_fields: progress.totalFields,
+                    progress_percent: progress.progressPercent,
+                    quantity: quantity,
+                }, currentSelectionMeta()));
             }
 
             var submitBtn = document.querySelector('#registroFootPaid button[type="submit"]');
@@ -1110,6 +1791,21 @@
             }
 
             setModalBusy(true);
+        });
+    }
+
+    if (freeForm) {
+        freeForm.addEventListener('submit', function() {
+            var progress = collectFormProgress(freeForm);
+            modalSessionSubmitted = true;
+
+            trackModalEvent('reservation_form_submitted', Object.assign({
+                form_type: 'free',
+                duration_seconds: modalDurationSeconds(),
+                completed_fields: progress.completedFields,
+                total_fields: progress.totalFields,
+                progress_percent: progress.progressPercent,
+            }, currentSelectionMeta()));
         });
     }
 })();
@@ -1149,12 +1845,18 @@
         });
     }
 
-    function hideExit() {
+    function hideExit(options) {
+        var preserveBodyLock = !!(options && options.preserveBodyLock);
+
         overlay.classList.remove('is-open');
         overlay.setAttribute('aria-hidden', 'true');
-        document.body.classList.remove('guestlist-modal-open');
-        document.body.style.top = '';
-        window.scrollTo(0, exitScrollTop);
+
+        if (!preserveBodyLock) {
+            document.body.classList.remove('guestlist-modal-open');
+            document.body.style.top = '';
+            window.scrollTo(0, exitScrollTop);
+        }
+
         dismissed = true;
     }
 
@@ -1186,7 +1888,7 @@
             window.trackMetaPixelCustom('ExitIntentAccepted', {
                 page_type: 'landing',
             });
-            hideExit();
+            hideExit({ preserveBodyLock: true });
             // El modal de registro se abre por el data-open-registro-modal handler
         });
     }

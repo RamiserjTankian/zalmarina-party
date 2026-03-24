@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SalesAnalytics\Widgets;
 use App\Filament\Resources\SalesAnalytics\Concerns\InteractsWithSalesAnalyticsRecord;
 use App\Filament\Resources\TicketOrders\TicketOrderResource;
 use App\Filament\Support\TicketOrderCancelAction;
+use App\Filament\Support\TicketOrderSendQrAction;
 use App\Models\TicketOrder;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -76,6 +77,7 @@ class EventSalesOrdersTableWidget extends TableWidget
             ->actions([
                 ViewAction::make()
                     ->url(fn (TicketOrder $record): string => TicketOrderResource::getUrl('view', ['record' => $record])),
+                TicketOrderSendQrAction::make(),
                 TicketOrderCancelAction::make(),
             ]);
     }

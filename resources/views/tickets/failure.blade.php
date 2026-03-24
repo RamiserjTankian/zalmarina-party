@@ -76,6 +76,19 @@
     const orderTotal = @json((float) $order->total);
     const orderCurrency = @json($order->currency);
 
+    window.LapsiqueTracker.track('payment_returned', {
+        category: 'commerce',
+        label: 'failed',
+        value: orderTotal,
+        metadata: {
+            order_id: '{{ $order->public_id }}',
+            event_id: '{{ $event->id }}',
+            payment_status: 'failed',
+            payment_provider: '{{ $order->payment_provider }}',
+            currency: orderCurrency,
+        },
+    });
+
     window.LapsiqueTracker.track('payment_failed', {
         category: 'commerce',
         label: @json($event->title),
@@ -83,6 +96,7 @@
         metadata: {
             order_id: '{{ $order->public_id }}',
             event_id: '{{ $event->id }}',
+            payment_provider: '{{ $order->payment_provider }}',
             currency: orderCurrency,
         },
     });

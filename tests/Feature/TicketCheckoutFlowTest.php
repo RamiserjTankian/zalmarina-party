@@ -120,7 +120,7 @@ class TicketCheckoutFlowTest extends TestCase
         ]);
         $this->assertSame(5, $order->attendees()->where('status', 'pending')->count());
 
-        Queue::assertPushed(SendTicketAccessEmailJob::class, 1);
+        Queue::assertNotPushed(SendTicketAccessEmailJob::class);
     }
 
     public function test_paid_table_order_confirmation_email_mentions_attached_individual_qrs_and_attaches_pdf(): void
@@ -173,8 +173,17 @@ class TicketCheckoutFlowTest extends TestCase
 
         $mailable
             ->assertHasSubject("✅ Compra confirmada: {$event->title}")
-            ->assertSeeInHtml('Los accesos se encuentran dentro del PDF adjunto y cada uno incluye un QR individual.')
+            ->assertSeeInHtml('El PDF adjunto incluye el diseño final del pase y los QR individuales de esta compra.')
             ->assertSeeInHtml('Guarda el PDF adjunto: ahí encontrarás los QR individuales de la mesa y podrás compartirlos con tus invitados.');
+
+        $pdfServiceReflection = new \ReflectionClass($pdfService);
+        $buildViewData = $pdfServiceReflection->getMethod('buildViewData');
+        $buildViewData->setAccessible(true);
+        $viewData = $buildViewData->invoke($pdfService, $order, null);
+        $firstAttendee = $viewData['attendees'][0] ?? null;
+
+        $this->assertIsArray($firstAttendee);
+        $this->assertStringStartsWith('data:image/png;base64,', $firstAttendee['qrImageDataUri'] ?? '');
 
         $reflection = new \ReflectionClass($mailable);
         $rawAttachments = $reflection->getProperty('rawAttachments');

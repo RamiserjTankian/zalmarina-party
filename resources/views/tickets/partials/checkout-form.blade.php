@@ -120,6 +120,8 @@
                                         data-ticket-price="{{ $product->price }}"
                                         data-ticket-name="{{ $product->name }}"
                                         data-ticket-id="{{ $product->id }}"
+                                        data-ticket-category="{{ $product->category }}"
+                                        data-ticket-access-units="{{ max((int) $product->access_units, 1) }}"
                                     >
                                     @if ($product->max_per_order)
                                         <span class="text-xs text-gray-500">Máx. {{ $product->max_per_order }}</span>
@@ -244,10 +246,16 @@
                     const modal      = form.querySelector('[data-ticket-modal]');
                     const openBtn    = form.querySelector('[data-ticket-open]');
                     const submitBtn  = form.querySelector('[data-ticket-submit]');
+                    const providerInputs = Array.from(form.querySelectorAll('input[name="payment_provider"]'));
                     const openOnLoad = form.dataset.ticketOpenOnLoad === '1';
                     let addToCartSent = false;
                     let initiateCheckoutSent = false;
                     let hasItems = false;
+                    const previousQuantities = new Map();
+
+                    inputs.forEach(function (input) {
+                        previousQuantities.set(input.dataset.ticketId, Number(input.value || 0));
+                    });
 
                     function buildCommercePayload() {
                         const selectedInputs = inputs.filter(function (el) { return Number(el.value || 0) > 0; });
@@ -271,10 +279,56 @@
                         };
                     }
 
+                    function selectedProducts() {
+                        return inputs
+                            .filter(function (el) { return Number(el.value || 0) > 0; })
+                            .map(function (el) {
+                                const quantity = Number(el.value || 0);
+                                const unitPrice = Number(el.dataset.ticketPrice || 0);
+
+                                return {
+                                    id: el.dataset.ticketId,
+                                    name: el.dataset.ticketName,
+                                    category: el.dataset.ticketCategory || null,
+                                    quantity: quantity,
+                                    unit_price: unitPrice,
+                                    line_total: Number((quantity * unitPrice).toFixed(2)),
+                                    access_units: Number(el.dataset.ticketAccessUnits || 1),
+                                };
+                            });
+                    }
+
+                    function selectedCategories(products) {
+                        return Array.from(new Set(products.map(function (product) {
+                            return product.category;
+                        }).filter(Boolean)));
+                    }
+
+                    function selectedProvider() {
+                        const checked = form.querySelector('input[name="payment_provider"]:checked');
+
+                        return checked ? checked.value : null;
+                    }
+
                     function trackSiteEvent(name, options) {
                         if (window.LapsiqueTracker && typeof window.LapsiqueTracker.track === 'function') {
                             window.LapsiqueTracker.track(name, options || {});
                         }
+                    }
+
+                    function buildProductMetadata(product) {
+                        return {
+                            product_id: product.id,
+                            product_name: product.name,
+                            product_category: product.category,
+                            is_table: product.category === 'table',
+                            is_consumo: product.category === 'consumo',
+                            quantity: product.quantity,
+                            unit_price: product.unit_price,
+                            line_total: product.line_total,
+                            access_units: product.access_units,
+                            selected_categories: selectedCategories(selectedProducts()),
+                        };
                     }
 
                     function updateSummary() {
@@ -326,6 +380,7 @@
                                 value: payload.value,
                                 metadata: {
                                     content_ids: payload.content_ids,
+                                    product_categories: selectedCategories(selectedProducts()),
                                 },
                             });
                             initiateCheckoutSent = true;
@@ -343,6 +398,41 @@
                     inputs.forEach(function (input) {
                         input.addEventListener('input', function () {
                             updateSummary();
+                            const quantity = Number(input.value || 0);
+                            const previousQuantity = previousQuantities.get(input.dataset.ticketId) || 0;
+                            const product = selectedProducts().find(function (item) {
+                                return item.id === input.dataset.ticketId;
+                            }) || {
+                                id: input.dataset.ticketId,
+                                name: input.dataset.ticketName,
+                                category: input.dataset.ticketCategory || null,
+                                quantity: quantity,
+                                unit_price: Number(input.dataset.ticketPrice || 0),
+                                line_total: Number((quantity * Number(input.dataset.ticketPrice || 0)).toFixed(2)),
+                                access_units: Number(input.dataset.ticketAccessUnits || 1),
+                            };
+
+                            if (quantity !== previousQuantity) {
+                                const selectionEventName = quantity === 0
+                                    ? 'ticket_product_removed'
+                                    : (previousQuantity === 0 ? 'ticket_product_selected' : 'ticket_product_quantity_updated');
+
+                                trackSiteEvent(selectionEventName, {
+                                    category: 'commerce',
+                                    label: product.name || 'ticket_product',
+                                    value: product.line_total,
+                                    metadata: {
+                                        ...buildProductMetadata(product),
+                                        previous_quantity: previousQuantity,
+                                        selection_state: quantity === 0
+                                            ? 'removed'
+                                            : (previousQuantity === 0 ? 'selected' : 'updated'),
+                                    },
+                                });
+
+                                previousQuantities.set(input.dataset.ticketId, quantity);
+                            }
+
                             const hasSelected = inputs.some(function (el) { return Number(el.value || 0) > 0; });
                             if (hasSelected && !addToCartSent && window.trackMetaPixel) {
                                 const payload = buildCommercePayload();
@@ -353,6 +443,7 @@
                                     value: payload.value,
                                     metadata: {
                                         content_ids: payload.content_ids,
+                                        product_categories: selectedCategories(selectedProducts()),
                                     },
                                 });
                                 addToCartSent = true;
@@ -360,7 +451,40 @@
                         });
                     });
 
-                    if (openBtn) openBtn.addEventListener('click', openModal);
+                    if (openBtn) {
+                        openBtn.addEventListener('click', function () {
+                            const payload = buildCommercePayload();
+
+                            trackSiteEvent('payment_cta_clicked', {
+                                category: 'commerce',
+                                label: payload.content_name || 'ticket_checkout',
+                                value: payload.value,
+                                metadata: {
+                                    content_ids: payload.content_ids,
+                                    product_categories: selectedCategories(selectedProducts()),
+                                },
+                            });
+
+                            openModal();
+                        });
+                    }
+
+                    providerInputs.forEach(function (providerInput) {
+                        providerInput.addEventListener('change', function () {
+                            const payload = buildCommercePayload();
+
+                            trackSiteEvent('payment_provider_selected', {
+                                category: 'commerce',
+                                label: providerInput.value,
+                                value: payload.value,
+                                metadata: {
+                                    payment_provider: providerInput.value,
+                                    content_ids: payload.content_ids,
+                                    product_categories: selectedCategories(selectedProducts()),
+                                },
+                            });
+                        });
+                    });
 
                     if (modal) {
                         modal.querySelectorAll('[data-ticket-close]').forEach(function (btn) {
@@ -373,18 +497,38 @@
                     });
 
                     form.addEventListener('submit', function () {
+                        const payload = buildCommercePayload();
+                        const provider = selectedProvider();
+                        const categories = selectedCategories(selectedProducts());
+
                         if (window.trackMetaPixel) {
-                            const payload = buildCommercePayload();
                             window.trackMetaPixel('AddPaymentInfo', payload);
-                            trackSiteEvent('checkout_submitted', {
-                                category: 'commerce',
-                                label: payload.content_name || 'ticket_checkout',
-                                value: payload.value,
-                                metadata: {
-                                    content_ids: payload.content_ids,
-                                },
-                            });
                         }
+
+                        trackSiteEvent('checkout_submitted', {
+                            category: 'commerce',
+                            label: payload.content_name || 'ticket_checkout',
+                            value: payload.value,
+                            useBeacon: true,
+                            metadata: {
+                                content_ids: payload.content_ids,
+                                payment_provider: provider,
+                                product_categories: categories,
+                            },
+                        });
+
+                        trackSiteEvent('payment_redirect_started', {
+                            category: 'commerce',
+                            label: provider || 'unknown_provider',
+                            value: payload.value,
+                            useBeacon: true,
+                            metadata: {
+                                payment_provider: provider,
+                                content_ids: payload.content_ids,
+                                product_categories: categories,
+                                content_name: payload.content_name || null,
+                            },
+                        });
                     });
 
                     updateSummary();

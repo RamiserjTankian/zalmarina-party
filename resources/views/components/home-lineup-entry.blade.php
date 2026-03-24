@@ -36,10 +36,10 @@
                             @if ($djPhoto)
                                 @if ($djInstagramUrl)
                                     <a href="{{ $djInstagramUrl }}" target="_blank" rel="noopener noreferrer" class="block h-full w-full transition-opacity duration-200 hover:opacity-85">
-                                        <img src="{{ $djPhoto }}" alt="{{ $dj->name }}" class="h-full w-full object-cover" loading="lazy">
+                                        <img src="{{ $djPhoto }}" alt="{{ $dj->name }}" class="h-full w-full object-cover object-top scale-[0.9]" loading="lazy">
                                     </a>
                                 @else
-                                <img src="{{ $djPhoto }}" alt="{{ $dj->name }}" class="h-full w-full object-cover" loading="lazy">
+                                <img src="{{ $djPhoto }}" alt="{{ $dj->name }}" class="h-full w-full object-cover object-top scale-[0.9]" loading="lazy">
                                 @endif
                             @else
                                 <div class="flex h-full items-center justify-center bg-[#C8D8E4] px-2 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1A2D3D]">
@@ -50,11 +50,6 @@
                     @endforeach
                 </div>
                 <div class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/80"></div>
-                <div class="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center">
-                    <span class="rounded-full border border-[#1A2D3D]/10 bg-white/90 px-2.5 py-1 text-[10px] font-bold tracking-[0.28em] text-[#1A2D3D] shadow-sm">
-                        B2B
-                    </span>
-                </div>
             </div>
         </div>
     @else

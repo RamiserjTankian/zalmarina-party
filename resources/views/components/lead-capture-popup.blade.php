@@ -1,5 +1,6 @@
 <div 
     x-data="leadCapturePopup()"
+    x-ref="overlay"
     x-show="showPopup"
     x-transition:enter="transition ease-out duration-300"
     x-transition:enter-start="opacity-0"
@@ -12,6 +13,7 @@
     style="display: none;"
 >
     <div 
+        x-ref="panel"
         x-show="showPopup"
         x-transition:enter="transition ease-out duration-300"
         x-transition:enter-start="transform scale-90 opacity-0"
@@ -24,7 +26,7 @@
     >
         {{-- Close Button --}}
         <button 
-            @click="closePopup"
+            @click="closePopup('close_button')"
             class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
         >
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -38,7 +40,7 @@
             <h3 class="mb-2 text-2xl font-bold text-gray-900 dark:text-white" x-text="successMessage"></h3>
             <p class="text-gray-600 dark:text-gray-300">¡Nos vemos en la pista!</p>
             <button 
-                @click="closePopup"
+                @click="closePopup('success_close')"
                 class="mt-6 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition"
             >
                 Cerrar
@@ -56,7 +58,7 @@
                 </p>
             </div>
 
-            <form @submit.prevent="submitForm" class="space-y-4">
+            <form x-ref="form" @submit.prevent="submitForm" class="space-y-4">
                 {{-- Name --}}
                 <div>
                     <label class="block mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -167,6 +169,12 @@ function leadCapturePopup() {
         loading: false,
         errorMessage: '',
         successMessage: '',
+        openedAt: null,
+        popupSubmitted: false,
+        popupFormStarted: false,
+        popupProgressMilestones: {},
+        popupCompletedFields: {},
+        popupScrollDepths: {},
         formData: {
             name: '',
             email: '',
@@ -183,13 +191,14 @@ function leadCapturePopup() {
 
             // Trigger popup based on user behavior
             this.setupTriggers();
+            this.$nextTick(() => this.setupPopupAnalytics());
         },
 
         setupTriggers() {
             // Exit intent
             document.addEventListener('mouseleave', (e) => {
                 if (e.clientY < 0 && !this.showPopup) {
-                    this.openPopup();
+                    this.openPopup('exit_intent');
                 }
             });
 
@@ -201,16 +210,38 @@ function leadCapturePopup() {
                 const scrollPercentage = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
                 if (scrollPercentage > 50) {
                     scrollTriggered = true;
-                    setTimeout(() => this.openPopup(), 1000);
+                    setTimeout(() => this.openPopup('page_scroll_50'), 1000);
                 }
             });
 
             // Time trigger (30 seconds)
             setTimeout(() => {
                 if (!this.showPopup && !this.hasSeenPopup()) {
-                    this.openPopup();
+                    this.openPopup('time_30s');
                 }
             }, 30000);
+        },
+
+        setupPopupAnalytics() {
+            const form = this.$refs.form;
+            const panel = this.$refs.panel;
+
+            if (form && form.dataset.analyticsBound !== '1') {
+                form.dataset.analyticsBound = '1';
+
+                ['input', 'change', 'focusout'].forEach((eventName) => {
+                    form.addEventListener(eventName, (event) => this.handlePopupFieldEvent(event));
+                });
+            }
+
+            if (panel && panel.dataset.analyticsScrollBound !== '1') {
+                panel.dataset.analyticsScrollBound = '1';
+                panel.addEventListener('scroll', () => this.handlePopupScroll(), { passive: true });
+            }
+
+            window.addEventListener('pagehide', () => {
+                this.reportPopupClose('pagehide', true);
+            });
         },
 
         hasSeenPopup() {
@@ -221,19 +252,159 @@ function leadCapturePopup() {
             return daysSince < 7; // Don't show again for 7 days
         },
 
-        openPopup() {
-            if (this.hasSeenPopup()) return;
-            this.showPopup = true;
-            window.LapsiqueTracker.track('lead_popup_opened', {
+        resetPopupAnalytics() {
+            this.openedAt = Date.now();
+            this.popupSubmitted = false;
+            this.popupFormStarted = false;
+            this.popupProgressMilestones = {};
+            this.popupCompletedFields = {};
+            this.popupScrollDepths = {};
+        },
+
+        popupDurationSeconds() {
+            if (!this.openedAt) {
+                return 0;
+            }
+
+            return Math.max(1, Math.round((Date.now() - this.openedAt) / 1000));
+        },
+
+        trackPopupEvent(name, metadata = {}, useBeacon = false) {
+            if (!window.LapsiqueTracker?.track) {
+                return;
+            }
+
+            window.LapsiqueTracker.track(name, {
                 category: 'lead',
-                label: 'popup_opened',
+                label: 'lead_popup',
+                metadata,
+                useBeacon,
+            });
+        },
+
+        collectPopupProgress() {
+            const items = [
+                { name: 'name', completed: this.formData.name.trim() !== '' },
+                { name: 'email', completed: this.formData.email.trim() !== '' },
+                { name: 'phone', completed: this.formData.phone.trim() !== '' },
+                { name: 'instagram_handle', completed: this.formData.instagram_handle.trim() !== '' },
+                { name: 'interests', completed: Array.isArray(this.formData.interests) && this.formData.interests.length > 0 },
+            ];
+
+            const completedFields = items.filter((item) => item.completed).length;
+            const totalFields = items.length;
+
+            return {
+                completedFields,
+                totalFields,
+                progressPercent: Math.round((completedFields / totalFields) * 100),
+            };
+        },
+
+        handlePopupFieldEvent(event) {
+            if (!this.showPopup) {
+                return;
+            }
+
+            const target = event.target;
+            if (!(target instanceof HTMLInputElement) || !target.name) {
+                return;
+            }
+
+            const progress = this.collectPopupProgress();
+            const fieldName = target.name === 'interests[]' ? 'interests' : target.name;
+            const isCompleted = fieldName === 'interests'
+                ? Array.isArray(this.formData.interests) && this.formData.interests.length > 0
+                : String(target.value || '').trim() !== '';
+
+            if (!this.popupFormStarted) {
+                this.popupFormStarted = true;
+                this.trackPopupEvent('lead_popup_form_started', {
+                    total_fields: progress.totalFields,
+                });
+            }
+
+            if (isCompleted && !this.popupCompletedFields[fieldName]) {
+                this.popupCompletedFields[fieldName] = true;
+                this.trackPopupEvent('lead_popup_field_completed', {
+                    field_name: fieldName,
+                    completed_fields: progress.completedFields,
+                    total_fields: progress.totalFields,
+                });
+            }
+
+            [25, 50, 75, 100].forEach((threshold) => {
+                if (progress.progressPercent >= threshold && !this.popupProgressMilestones[threshold]) {
+                    this.popupProgressMilestones[threshold] = true;
+                    this.trackPopupEvent('lead_popup_form_progress', {
+                        progress_percent: threshold,
+                        completed_fields: progress.completedFields,
+                        total_fields: progress.totalFields,
+                    });
+                }
+            });
+        },
+
+        handlePopupScroll() {
+            if (!this.showPopup || !this.$refs.panel) {
+                return;
+            }
+
+            const panel = this.$refs.panel;
+            const scrollable = panel.scrollHeight - panel.clientHeight;
+
+            if (scrollable <= 0) {
+                return;
+            }
+
+            const scrollPercent = Math.round((panel.scrollTop / scrollable) * 100);
+
+            [25, 50, 75, 90].forEach((depth) => {
+                if (scrollPercent >= depth && !this.popupScrollDepths[depth]) {
+                    this.popupScrollDepths[depth] = true;
+                    this.trackPopupEvent('lead_popup_scroll_depth', {
+                        depth_percent: depth,
+                    });
+                }
+            });
+        },
+
+        reportPopupClose(reason = 'dismissed', useBeacon = false) {
+            if (!this.showPopup || this.popupSubmitted) {
+                return;
+            }
+
+            const progress = this.collectPopupProgress();
+            const metadata = {
+                reason,
+                duration_seconds: this.popupDurationSeconds(),
+                completed_fields: progress.completedFields,
+                total_fields: progress.totalFields,
+                progress_percent: progress.progressPercent,
+            };
+
+            this.trackPopupEvent('lead_popup_closed', metadata, useBeacon);
+
+            if (progress.completedFields > 0 || this.popupFormStarted) {
+                this.trackPopupEvent('lead_popup_abandoned', metadata, useBeacon);
+            }
+        },
+
+        openPopup(trigger = 'auto') {
+            if (this.hasSeenPopup()) return;
+            this.resetPopupAnalytics();
+            this.showPopup = true;
+            this.trackPopupEvent('lead_popup_opened', {
+                trigger,
+                page_type: document.body?.dataset?.pageType || 'site',
             });
             window.trackMetaPixelCustom('LeadPopupOpened', {
                 page_type: document.body?.dataset?.pageType || 'site',
             });
         },
 
-        closePopup() {
+        closePopup(reason = 'dismissed') {
+            this.reportPopupClose(reason);
             this.showPopup = false;
             localStorage.setItem('lapsique_popup_seen', Date.now().toString());
         },
@@ -243,7 +414,14 @@ function leadCapturePopup() {
             this.errorMessage = '';
 
             try {
+                const progress = this.collectPopupProgress();
                 const trackingContext = window.LapsiqueTracker?.getContext?.() || {};
+                this.trackPopupEvent('lead_popup_submitted', {
+                    duration_seconds: this.popupDurationSeconds(),
+                    completed_fields: progress.completedFields,
+                    total_fields: progress.totalFields,
+                    progress_percent: progress.progressPercent,
+                });
                 const response = await fetch('{{ route('leads.capture') }}', {
                     method: 'POST',
                     headers: {
@@ -274,6 +452,7 @@ function leadCapturePopup() {
                 const data = await response.json();
 
                 if (data.success) {
+                    this.popupSubmitted = true;
                     this.submitted = true;
                     this.successMessage = data.message;
                     localStorage.setItem('lapsique_popup_seen', Date.now().toString());
@@ -282,6 +461,7 @@ function leadCapturePopup() {
                         label: 'popup_capture',
                         metadata: {
                             new_customer: Boolean(data.new_customer),
+                            duration_seconds: this.popupDurationSeconds(),
                         },
                     });
                     window.trackMetaPixel('Lead', {
